@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ebeae5">
+<title>Luxmin 勞報單產生器</title>
+<link rel="icon" href="https://luxmin.art/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* 柔卡：灰米底、淺色圓角卡片，不用框線和陰影分區；全頁只有一個強調色（淡綠） */
+  :root {
+    --ground: #ebeae5;
+    --card: #f7f6f2;
+    --field: #ecebe6;
+    --chip: #e3e2dc;
+    --ink: #26272b;
+    --ink-2: #63646d;
+    --ink-3: #8d8e95;
+    --hair: rgba(38, 39, 43, .08);
+    --hair-2: rgba(38, 39, 43, .16);
+    --tint: #dde5d6;
+    --tint-ink: #2d4433;
+    --tint-ink-2: #41584a;
+    --dot: #5d7f63;
+    --warn: #b0412e;
+    --font: Manrope, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    --r: 14px;
+    --margin: clamp(16px, 4vw, 48px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--ground); color: var(--ink); font-family: var(--font);
+    font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+  }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 var(--margin); }
+
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+  .home { display: block; border-radius: 4px; color: var(--ink); }
+  .home svg { display: block; height: 16px; width: 59px; fill: currentColor; }
+  .home:focus-visible { outline: 2px solid var(--dot); outline-offset: 4px; }
+  .top-meta { font-size: 12.5px; color: var(--ink-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .intro { padding: 28px 0 0; max-width: 640px; }
+  .intro h1 { margin: 0 0 8px; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; font-weight: 700; letter-spacing: .02em; }
+  .intro p { margin: 0; color: var(--ink-2); }
+  .intro p b { color: var(--ink); font-weight: 600; }
+  .banner { background: var(--card); border-radius: var(--r); padding: 16px 20px; margin: 0 0 48px; max-width: 64ch; color: var(--warn); }
+  .banner a { color: var(--ink); }
+
+  .app { display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 64px; }
+  .col { display: flex; flex-direction: column; min-width: 0; }
+
+  /* 卡片 */
+  .card { background: var(--card); border-radius: var(--r); padding: 20px 22px; }
+  .card > h2 { margin: 0 0 14px; font-size: 15px; font-weight: 700; }
+  .card > :last-child { margin-bottom: 0; }
+  .group-head { margin: 18px 4px 2px; }
+  .group-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .group-head p { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+
+  /* 欄位 */
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: block; margin-bottom: 12px; }
+  .field > span { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+  .field > span i, .check i { font-style: normal; color: var(--dot); margin-left: 2px; }
+  .field > span small { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
+  .field input, .field select {
+    width: 100%; background: var(--field); border: 0; border-radius: 10px; color: var(--ink);
+    font: inherit; font-size: 16px; padding: 10px 14px; min-height: 46px;
+  }
+  .field select {
+    appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%2363646d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  .field input::placeholder { color: var(--ink-3); }
+  .field input:focus, .field select:focus { outline: none; background-color: #fff; box-shadow: inset 0 0 0 2px var(--dot); }
+  .field input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--warn); }
+  .field input[readonly] { color: var(--ink-2); }
+  input[name="idNo"] { text-transform: uppercase; }
+  .hint { font-size: 12.5px; color: var(--ink-2); margin: -4px 0 12px; }
+  .hint:empty { display: none; }
+  .hint.warn { color: var(--warn); }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; margin-bottom: 12px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--tint-ink); flex: none; }
+  .check small { display: block; color: var(--ink-2); font-size: 12.5px; }
+  .check.invalid { color: var(--warn); }
+  .opt-body { margin: 0 0 14px 28px; }
+  .link-btn { background: none; border: 0; padding: 0; color: var(--ink-2); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .link-btn:hover { color: var(--ink); }
+
+  /* 金額：淡綠卡，實付金額最大 */
+  .calc, .hero { background: var(--tint); color: var(--tint-ink); }
+  .calc { border-radius: 12px; padding: 16px 18px; margin: 2px 0 14px; }
+  .calc-label { font-size: 12.5px; font-weight: 600; }
+  .calc-amt { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+  .calc-amt span { font-size: 15px; font-weight: 500; }
+  .calc-amt b { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+  .calc-rows { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(45, 68, 51, .15); display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--tint-ink-2); }
+  .calc-rows .r { display: flex; justify-content: space-between; gap: 12px; }
+  .calc-rows b { font-weight: 500; white-space: nowrap; }
+  .calc p { margin: 10px 0 0; font-size: 12px; color: var(--tint-ink-2); }
+  .calc p.warn { color: var(--warn); }
+  .hero { border-radius: var(--r); padding: 22px 22px 18px; }
+  .hero-from { font-size: 13.5px; }
+  .hero .calc-amt b { font-size: 48px; line-height: 1.1; }
+  .hero-job { margin-top: 6px; font-size: 13px; color: var(--tint-ink-2); }
+  .hero-note { margin: 10px 0 0; font-size: 12px; color: var(--tint-ink-2); }
+
+  .share .hint { margin: 12px 0 0; }
+
+  /* 關卡：像 Apple 選購頁。大標題分黑灰兩段，內容放在卡片裡；還沒輪到的關卡變淡 */
+  .stage { padding-top: 44px; scroll-margin-top: 12px; transition: opacity .45s ease; }
+  .stage-h { display: flex; align-items: flex-start; gap: 10px; margin: 0 4px 16px; font-size: clamp(21px, 2.2vw, 25px); line-height: 1.35; font-weight: 700; color: var(--ink-3); }
+  .stage-h b { color: var(--ink); font-weight: 700; }
+  .stage-h .ok { display: none; flex: none; width: 22px; height: 22px; margin-top: 4px; border-radius: 11px; background: var(--dot); color: #fff; align-items: center; justify-content: center; }
+  .stage-h .ok svg { width: 12px; height: 12px; }
+  .stage.passed.done .stage-h .ok { display: inline-flex; }
+  .stage.locked { opacity: .3; }
+  .stage-foot { margin-top: 14px; }
+  .stage.passed .stage-foot, .stage.locked .stage-foot { display: none; }
+  .stage-msg { margin: 10px 4px 0; font-size: 13px; color: var(--warn); }
+  .stage-msg:empty { display: none; }
+  .group-note { margin: 52px 4px -20px; padding-top: 20px; border-top: 1px solid var(--hair-2); font-size: 13px; color: var(--ink-2); }
+  .form-foot { margin: 20px 4px 0; }
+
+  .uploads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .upload {
+    position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1.585;
+    border-radius: 12px; background: var(--field); overflow: hidden; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .upload:hover { box-shadow: inset 0 0 0 1.5px var(--hair-2); }
+  .upload:focus-within { outline: 2px solid var(--dot); outline-offset: 2px; }
+  .upload[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--warn); color: var(--warn); }
+  .up-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .up-empty svg { width: 24px; height: 24px; }
+  .upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+  .upload img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #dfded8; }
+  .upload .x {
+    position: absolute; top: 6px; right: 6px; z-index: 2; width: 30px; height: 30px; border-radius: 999px;
+    border: 0; background: rgba(38, 39, 43, .72); color: #fff; font: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+  }
+  .upload.busy::after { content: "處理中…"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(236, 235, 230, .88); color: var(--ink); z-index: 3; }
+
+  .sig-wrap { position: relative; height: 200px; background: #fbfaf8; border-radius: 12px; margin-bottom: 8px; box-shadow: inset 0 0 0 1px var(--hair); }
+  .sig-wrap.invalid { box-shadow: inset 0 0 0 2px var(--warn); }
+  .sig-wrap:focus { outline: none; }
+  .sig-wrap::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 44px; border-bottom: 1px dashed #c9c8c1; pointer-events: none; }
+  #sig-pad { display: block; width: 100%; height: 100%; border-radius: 12px; touch-action: none; cursor: crosshair; }
+  .sig-ph { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; color: var(--ink-3); font-size: 13px; pointer-events: none; }
+  .sig-tools { margin: 0 0 16px; }
+  .notice { font-size: 12.5px; line-height: 1.75; color: var(--ink-2); background: var(--field); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
+
+  /* 預覽：電腦上是左邊的大圖、跟著捲動；手機上放在最後一關。點一下可以全螢幕放大 */
+  .pv { display: none; }
+  .pv-frame { margin: 0 0 16px; }
+  .pv-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 4px 10px; font-size: 13px; color: var(--ink-2); }
+  .pv-tip { display: none; color: var(--ink-3); }
+  #sheet.jump { cursor: pointer; }
+  .pv-scroll { margin: 0 -16px; padding: 2px 16px 24px; }
+  #sheet {
+    display: block; width: 100%; height: auto; border-radius: 8px; background: var(--ground); cursor: zoom-in;
+    box-shadow: 0 0 0 1px rgba(38, 39, 43, .05), 0 12px 36px rgba(38, 39, 43, .12);
+  }
+  .viewer { position: fixed; inset: 0; z-index: 50; overflow: auto; background: rgba(235, 234, 229, .97); padding: 72px 16px 40px; }
+  .viewer img { display: block; width: 100%; max-width: 920px; height: auto; margin: 0 auto; border-radius: 8px; box-shadow: 0 0 0 1px rgba(38, 39, 43, .05), 0 16px 48px rgba(38, 39, 43, .16); cursor: zoom-in; }
+  .viewer.zoom img { width: min(1800px, 220vw); max-width: none; cursor: zoom-out; }
+  .viewer-close { position: fixed; top: 14px; right: 16px; z-index: 51; }
+  .viewer-hint { position: fixed; top: 20px; left: 16px; z-index: 51; margin: 0; padding: 7px 14px; border-radius: 999px; background: rgba(247, 246, 242, .94); font-size: 13px; color: var(--ink-2); pointer-events: none; }
+  body.viewing { overflow: hidden; }
+
+  .send-btns { display: flex; flex-direction: column; gap: 10px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+  .btn {
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 12px; min-height: 46px;
+    padding: 10px 20px; border: 0; background: var(--chip); color: var(--ink);
+  }
+  .btn:hover { background: #d9d8d1; }
+  .btn.primary { background: var(--ink); color: var(--card); }
+  .btn.primary:hover { background: #3a3b41; }
+  .btn.block { width: 100%; min-height: 52px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn:focus-visible, .link-btn:focus-visible, .upload .x:focus-visible { outline: 2px solid var(--dot); outline-offset: 2px; }
+  .status { font-size: 13px; color: var(--tint-ink); }
+  p.status { margin: 12px 4px 0; }
+  p.status:empty { display: none; }
+  .missing { font-size: 13.5px; color: var(--warn); margin: 12px 4px 0; }
+  .missing:empty { display: none; }
+
+  /* 說明 */
+  .help { padding: 40px 0 8px; }
+  .help h2 { font-size: 22px; font-weight: 700; margin: 0 4px 14px; }
+  .help .card { padding: 4px 22px; }
+  details { padding: 14px 0; border-top: 1px solid var(--hair); }
+  details:first-child { border-top: 0; }
+  summary { cursor: pointer; font-size: 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--ink-2); font-weight: 400; }
+  details[open] summary::after { content: "−"; }
+  details ol, details p { color: var(--ink-2); font-size: 14.5px; max-width: 64ch; }
+  details ol { padding-left: 20px; margin: 12px 0 0; }
+  details li { margin-bottom: 6px; }
+  details b { color: var(--ink); font-weight: 600; }
+  .rules { border-collapse: collapse; font-size: 13.5px; color: var(--ink-2); margin: 12px 0 0; width: 100%; max-width: 760px; }
+  .rules th, .rules td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  .rules th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+  .rules td:first-child { color: var(--ink); white-space: nowrap; }
+  footer.end { padding: 24px 0 64px; color: var(--ink-2); font-size: 12.5px; }
+  footer.end p { margin: 0 4px 6px; max-width: 72ch; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; color: var(--ink); }
+
+  .payee [data-company] { display: none !important; }
+
+  @media (min-width: 1000px) {
+    .app { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: start; }
+    .pv { display: block; grid-column: 1; grid-row: 1; position: sticky; top: 16px; }
+    .col { grid-column: 2; grid-row: 1; }
+    .pv .pv-frame { display: flex; flex-direction: column; height: calc(100vh - 32px); margin: 0; }
+    .pv .pv-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+    .pv .pv-tip { display: inline; }
+  }
+  @media (min-width: 520px) {
+    .send-btns { flex-direction: row; }
+    .send-btns .btn { flex: 1; }
+  }
+  @media (max-width: 440px) {
+    .row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .opt-body { margin-left: 0; }
+    .intro { padding-top: 16px; }
+    .card { padding: 18px; }
+    .hero { padding: 20px 18px 16px; }
+    .stage { padding-top: 36px; }
+  }
+
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a href="/" class="home" aria-label="Luxmin Tools 首頁"><svg viewBox="78.7 203.2 342.6 93.6" aria-hidden="true"><path id="brand-path"></path></svg></a>
+    <span class="top-meta" id="top-meta">Tools · 勞報單</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro" data-company>
+    <h1>勞報單產生器</h1>
+    <p>填好這次的工作和金額，代扣所得稅和二代健保會自動算好。產生連結傳給對方，對方用手機填資料、簽名，就能產出 PDF 傳回給你。當面的話，也可以直接在這頁一起填完。</p>
+  </div>
+  <div class="intro" id="intro-payee" hidden>
+    <h1>勞務報酬單</h1>
+    <p>確認下面的金額，依序填好幾個步驟，最後把 PDF 傳回給 <b id="payee-company"></b>。你的資料只在這個瀏覽器裡處理，不會上傳到任何地方。</p>
+  </div>
+  <div class="banner" id="link-error" hidden>這個填寫連結不完整或已經損壞，請向發案的公司要一個新的連結。<br><a href="" id="blank-link">開啟空白的勞報單產生器</a></div>
+
+  <div class="app" id="app">
+    <aside class="pv" id="pv" aria-label="預覽">
+      <div class="pv-frame" id="pv-frame">
+        <div class="pv-bar"><span>預覽 · A4<span class="pv-tip">　點上面的欄位可以直接跳過去改</span></span><button type="button" class="link-btn" id="zoom">放大檢視</button></div>
+        <div class="pv-scroll" id="pv-scroll"><canvas id="sheet" width="1240" height="1754" role="img" aria-label="勞務報酬單預覽，點一下放大"></canvas></div>
+      </div>
+    </aside>
+
+    <form id="form" class="col" autocomplete="on" novalidate>
+
+      <section class="stage" id="stage-amount" data-stage="amount" data-zone="amount" hidden>
+        <h2 class="stage-h"><span class="ok" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.6 6.2 4.9 8.5 9.4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ht"><b>金額。</b>先確認這次的報酬。</span></h2>
+        <div class="hero">
+          <div class="hero-from" id="s-from"></div>
+          <div class="calc-amt"><span>NT$</span><b id="s-net"></b></div>
+          <div class="hero-job" id="s-job"></div>
+          <div class="calc-rows" id="s-calc"></div>
+          <p class="hero-note" id="s-note"></p>
+        </div>
+        <div class="stage-foot"><button type="button" class="btn primary block stage-next">金額沒問題，開始填寫</button></div>
+      </section>
+
+      <section class="stage" data-company data-zone="company">
+        <h2 class="stage-h"><span class="ht"><b>發款公司。</b>填一次，之後會記住。</span></h2>
+        <div class="card">
+          <label class="field"><span>公司名稱<i>*</i></span><input name="coName" autocomplete="organization" placeholder="和統編登記的全名一樣"></label>
+          <div class="row">
+            <label class="field"><span>統一編號</span><input name="coTaxId" inputmode="numeric" maxlength="8" placeholder="12345678"></label>
+            <label class="field"><span>聯絡方式</span><input name="coContact" placeholder="Email 或電話"></label>
+          </div>
+          <label class="check"><input type="checkbox" name="coLogo" checked><span>表頭放 Luxmin Logo<small>取消的話，表頭改成顯示公司名稱</small></span></label>
+        </div>
+      </section>
+
+      <section class="stage" data-company data-zone="job">
+        <h2 class="stage-h"><span class="ht"><b>這次的工作。</b>扣繳會自動算好。</span></h2>
+        <div class="card">
+          <label class="field"><span>勞務內容<i>*</i></span><input name="content" maxlength="200" placeholder="例如：展場工讀 3 小時"></label>
+          <div class="row">
+            <label class="field"><span>合作日期</span><input name="workDate" maxlength="40" placeholder="2026/12/05"></label>
+            <label class="field"><span>單據日期</span><input name="docDate" type="date"></label>
+          </div>
+          <label class="field"><span>所得類別</span><select name="cat"></select></label>
+          <div class="hint" id="cat-hint"></div>
+          <label class="field"><span>領款人身分</span><select name="res">
+            <option value="R">境內居住者（台灣人，或一年在台滿 183 天）</option>
+            <option value="N">非居住者（一年在台未滿 183 天的外國人）</option>
+          </select></label>
+          <label class="field"><span>應付總額（元）<i>*</i></span><input name="gross" inputmode="numeric" placeholder="0"></label>
+          <div class="calc" id="calc">
+            <div class="calc-label">實付金額</div>
+            <div class="calc-amt"><span>NT$</span><b id="c-net">0</b></div>
+            <div class="calc-rows" id="c-rows"></div>
+            <div id="c-notes"></div>
+          </div>
+          <label class="check"><input type="checkbox" name="manual"><span>手動調整扣繳金額<small>對方符合免扣資格，或記帳士另有指示時使用</small></span></label>
+          <div class="opt-body" data-for="manual">
+            <div class="row">
+              <label class="field"><span>代扣所得稅</span><input name="taxManual" inputmode="numeric"></label>
+              <label class="field"><span>二代健保補充保費</span><input name="nhiManual" inputmode="numeric"></label>
+            </div>
+          </div>
+          <label class="field"><span>付款方式</span><select name="pay">
+            <option value="cash">現金</option>
+            <option value="transfer">匯款</option>
+          </select></label>
+          <label class="check"><input type="checkbox" name="needId" checked><span>請對方附身分證影本<small>上傳時會自動加上「僅供勞務報酬申報使用」浮水印</small></span></label>
+        </div>
+      </section>
+
+      <section class="stage" data-company>
+        <h2 class="stage-h"><span class="ht"><b>傳給對方填。</b>對方用手機填資料、簽名。</span></h2>
+        <div class="card share">
+          <button type="button" class="btn primary block" id="make-link">產生填寫連結</button>
+          <div id="link-out" hidden>
+            <label class="field"><span>填寫連結</span><input id="link-url" readonly></label>
+            <div class="btns" style="margin-top:0">
+              <button type="button" class="btn primary" id="copy-msg">複製訊息</button>
+              <button type="button" class="btn" id="copy-link">只複製連結</button>
+              <button type="button" class="btn" id="share-link" hidden>分享…</button>
+              <span class="status" id="link-status" role="status"></span>
+            </div>
+            <p class="hint">連結裡只有公司和這次工作的資料，沒有任何個資。對方改得到連結裡的金額，收到 PDF 時記得核對。</p>
+          </div>
+          <p class="hint" id="link-tip">當面填寫的話，直接往下填領款人資料就可以。</p>
+        </div>
+      </section>
+
+      <p class="group-note" data-company>以下是領款人的資料。傳連結的話由對方填；當面填寫就直接填在這裡。</p>
+
+      <section class="stage" id="step-basic" data-stage="basic" data-zone="basic">
+        <h2 class="stage-h"><span class="ok" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.6 6.2 4.9 8.5 9.4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ht"><b>基本資料。</b>和身分證上的一樣。</span></h2>
+        <div class="card">
+          <label class="field"><span>姓名<i>*</i></span><input name="name" autocomplete="name" maxlength="40"></label>
+          <label class="field"><span>身分證字號<i>*</i><small>外籍請填居留證號</small></span><input name="idNo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></label>
+          <div class="hint" id="id-hint"></div>
+          <div class="row">
+            <label class="field"><span>聯絡電話</span><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+            <label class="field"><span>國籍</span><input name="nation" maxlength="30" value="中華民國"></label>
+          </div>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="80"></label>
+          <label class="field"><span>戶籍地址<i>*</i><small>和身分證背面一樣</small></span><input name="address" autocomplete="street-address" maxlength="120"></label>
+        </div>
+        <div class="stage-foot"><button type="button" class="btn primary block stage-next">繼續</button><p class="stage-msg" role="status"></p></div>
+      </section>
+
+      <section class="stage" id="bank-fields" data-stage="bank" data-zone="bank">
+        <h2 class="stage-h"><span class="ok" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.6 6.2 4.9 8.5 9.4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ht"><b>匯款帳戶。</b>報酬會匯到這裡。</span></h2>
+        <div class="card">
+          <div class="row">
+            <label class="field"><span>銀行與代碼<i>*</i></span><input name="bank" maxlength="40" placeholder="例如：台新銀行 812"></label>
+            <label class="field"><span>分行</span><input name="branch" maxlength="40"></label>
+          </div>
+          <label class="field"><span>帳號<i>*</i></span><input name="account" inputmode="numeric" maxlength="30"></label>
+          <label class="field"><span>戶名<i>*</i></span><input name="holder" maxlength="40"></label>
+          <div class="hint" id="holder-hint"></div>
+        </div>
+        <div class="stage-foot"><button type="button" class="btn primary block stage-next">繼續</button><p class="stage-msg" role="status"></p></div>
+      </section>
+
+      <section class="stage" id="id-fields" data-stage="id" data-zone="id">
+        <h2 class="stage-h"><span class="ok" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.6 6.2 4.9 8.5 9.4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ht"><b>身分證影本。</b>只用於申報，會自動加浮水印。</span></h2>
+        <div class="card">
+          <div class="uploads">
+            <label class="upload" data-side="front"><input type="file" accept="image/*" aria-label="上傳身分證正面"><span class="up-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5H7.5L9 6H15L16.5 8.5H20V18.5H4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>正面</span></label>
+            <label class="upload" data-side="back"><input type="file" accept="image/*" aria-label="上傳身分證反面"><span class="up-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5H7.5L9 6H15L16.5 8.5H20V18.5H4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>反面</span></label>
+          </div>
+          <div class="hint" id="id-file-hint">照片只留在這台裝置，會先壓上浮水印再放進 PDF。可以先遮住父母、配偶這些用不到的欄位。</div>
+        </div>
+        <div class="stage-foot"><button type="button" class="btn primary block stage-next">繼續</button><p class="stage-msg" role="status"></p></div>
+      </section>
+
+      <section class="stage" id="step-sign" data-stage="sign" data-zone="sign">
+        <h2 class="stage-h"><span class="ok" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.6 6.2 4.9 8.5 9.4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ht"><b>最後，簽名。</b>確認資料都正確。</span></h2>
+        <div class="card">
+          <div class="sig-wrap" id="sig-wrap" tabindex="-1"><canvas id="sig-pad" aria-label="簽名區，用手指、觸控筆或滑鼠簽名"></canvas><span class="sig-ph" id="sig-ph">請在這裡簽名</span></div>
+          <p class="sig-tools"><button type="button" class="link-btn" id="sig-clear">清除重簽</button></p>
+          <div class="notice" id="notice"></div>
+          <label class="check" id="agree-label"><input type="checkbox" name="agree"><span>我已閱讀上面的個人資料蒐集告知，並確認填寫的資料正確<i>*</i></span></label>
+        </div>
+        <div class="stage-foot"><button type="button" class="btn primary block stage-next">完成，看一下勞報單</button><p class="stage-msg" role="status"></p></div>
+      </section>
+
+      <section class="stage" id="stage-send" data-stage="send">
+        <h2 class="stage-h" id="send-h"><span class="ht"><b>匯出。</b>沒填完也能匯出，印出來請對方手寫。</span></h2>
+        <div id="pv-slot"></div>
+        <div class="send-btns">
+          <button type="button" class="btn primary block" id="send-main">下載 PDF</button>
+          <button type="button" class="btn block" id="send-alt" hidden>傳送 PDF</button>
+        </div>
+        <p class="status" id="pdf-status" role="status"></p>
+        <p class="missing" id="missing" role="alert"></p>
+      </section>
+
+      <p class="form-foot"><button type="button" class="link-btn" id="clear-payee">清除領款人資料</button></p>
+    </form>
+  </div>
+
+  <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="勞務報酬單預覽">
+    <p class="viewer-hint" id="viewer-hint">點一下放大</p>
+    <button type="button" class="btn viewer-close" id="viewer-close">關閉</button>
+    <img id="viewer-img" alt="勞務報酬單預覽">
+  </div>
+
+  <section class="help" data-company>
+    <h2>怎麼用</h2>
+    <div class="card">
+      <details open>
+        <summary>傳連結給對方填</summary>
+        <ol>
+          <li>第一次使用先填 <b>發款公司</b>，之後會記在這台電腦。</li>
+          <li>填 <b>這次的工作</b> 和 <b>應付總額</b>，代扣所得稅和二代健保會依所得類別自動算好。</li>
+          <li>按 <b>產生填寫連結 → 複製訊息</b>，貼到 LINE 或 Email 傳給對方。</li>
+          <li>對方用手機打開連結，先看到實付金額，再依序填資料、拍身分證、簽名，最後按 <b>傳送 PDF</b> 或 <b>下載 PDF</b> 傳回給你。</li>
+          <li>收到後核對金額和證號，存進公司的勞報單資料夾。</li>
+        </ol>
+      </details>
+      <details>
+        <summary>當面填寫</summary>
+        <ol>
+          <li>填好這次的工作後，直接往下填領款人資料，或把電腦、平板交給對方填。</li>
+          <li>簽名可以用手指、觸控筆、觸控板或滑鼠。</li>
+          <li>要印出來請對方手寫的話，欄位沒填完也可以直接匯出 PDF，空白的欄位會留一條線給人寫。</li>
+        </ol>
+      </details>
+      <details>
+        <summary>扣繳怎麼算</summary>
+        <table class="rules" id="rules-table"></table>
+        <p>對方符合免扣資格（例如中低收入戶、已用執行業務所得投保健保）的話，勾 <b>手動調整扣繳金額</b> 自己改。規則寫在這個檔案開頭的 <code>RULES</code>，每年一月跟記帳士確認後更新。</p>
+      </details>
+      <details>
+        <summary>身分證影本與個資</summary>
+        <ol>
+          <li>照片只在填寫者的瀏覽器裡處理，會先壓上「僅供（公司）勞務報酬申報使用」浮水印再放進 PDF，原始照片不會留下。</li>
+          <li>填寫頁會顯示個資蒐集告知，對方要勾選才能產出 PDF，告知全文也會印在 PDF 底部。</li>
+          <li>收到的 PDF 存在權限鎖住的資料夾，只給處理帳務的人看，不要用 Email 轉來轉去。</li>
+          <li>會計憑證一般在年度決算後保存 5 年，到期就刪除。</li>
+        </ol>
+      </details>
+      <details>
+        <summary>PDF 裡附的資料</summary>
+        <p>每份 PDF 都附了一份文字資料（JSON 附件，不含身分證照片和簽名），內容是單據上的欄位。之後要彙整年度扣繳憑單時可以直接讀，不用另外匯出。用 Adobe Acrobat 打開，可以在附件面板看到。</p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="end">
+    <p id="privacy-note">所有資料都只在瀏覽器裡處理，不會上傳到任何地方。公司資料和這次的工作會記在這台電腦；領款人資料關掉分頁就會清除，身分證照片和簽名不會保存。</p>
+    <p data-company>扣繳規則和公司預設值寫在 Web-Tools 裡 <code>Labor_Receipt_Generator.html</code> 開頭的 <code>CONFIG</code> 和 <code>RULES</code>。<button type="button" class="link-btn" id="clear-local">清除這台電腦上的公司資料</button></p>
+  </footer>
+</main>
+
+<script>
+// ============================================================
+// 設定：公司預設值。這個 repo 是公開的，只放公開的公司資訊。
+// 留空的話，第一次使用時在頁面上填一次，就會記在自己的瀏覽器。
+// ============================================================
+const CONFIG = {
+  company: { name: '', taxId: '', contact: '' },
+  useLogo: true,          // 表頭放 Luxmin Logo；取消就顯示公司名稱
+  defaultCategory: '50',
+  needId: true,           // 預設請對方附身分證影本
+};
+
+// ============================================================
+// 扣繳規則：115 年度（2026）。每年一月請跟記帳士確認後更新。
+// 來源：財政部稅務入口網（各類所得扣繳率）、衛福部健保署（補充保險費）
+// ============================================================
+const RULES = {
+  year: 2026,
+  minWage: 29500,         // 基本工資月薪：兼職薪資二代健保門檻；非居住者薪資 6% / 18% 以 1.5 倍為界
+  salaryThreshold: 90501, // 兼職薪資單次給付達此金額才扣 5%（薪資扣繳稅額表無配偶及受扶養親屬者之起扣標準）
+  proThreshold: 20000,    // 9A、9B：單次給付超過此金額扣 10%；達此金額扣二代健保
+  nhiRate: 0.0211,        // 二代健保補充保費費率
+  nhiCap: 10000000,       // 補充保費單次計費上限
+  nonRes9BFree: 5000,     // 非居住者 9B 單次給付不超過此金額免扣
+};
+
+const CATS = {
+  '50': { name: '兼職薪資所得', hint: '兼職、工讀、臨時人員。' },
+  '9A': { name: '執行業務所得', hint: '表演人、技藝自力營生者等執行業務者。' },
+  '9B': { name: '稿費、講演鐘點費', hint: '稿費、版稅、翻譯、講演鐘點費。' },
+  '92': { name: '其他所得', hint: '不屬於上面類別的給付，不扣稅、不扣二代健保。這個類別常被誤用，使用前先問記帳士。' },
+};
+// ============================================================
+
+const LOGO = { // Luxmin 字標，取自報價單產生器
+  d: 'M89.6,274.9L78.7,285.8L78.7,231.5L89.6,231.5L89.6,274.9ZM223.2,249.6L209.2,231.5L195.2,231.5L216.3,258.4L223.2,249.6ZM178.1,270.6C177.9,274.6 176.2,278.1 173.2,281C170,284.2 166.2,285.8 161.7,285.8C157.2,285.8 153.3,284.3 150.1,281C147,277.9 145.4,274.1 145.4,269.6L145.4,231.5L134.5,231.5L134.5,269.6C134.5,277 137.1,283.6 142.4,288.9C147.7,294.2 154.1,296.8 161.6,296.8C169,296.8 175.6,294.2 180.9,288.9C186.1,283.8 188.7,277.7 188.9,270.6L188.9,245.4L178.1,231.6C178.2,235.4 178.2,270.3 178.1,270.6ZM92.2,285.8L81.3,296.7L128.6,296.7C125.8,293.4 123.5,289.7 121.9,285.8L92.2,285.8ZM231.5,277.9L246.3,296.8L260.1,296.8L238.5,269.1L231.5,277.9ZM293.6,264.1L260.1,231.5L246.3,231.5L227.7,255.3L195.2,296.7L209.2,296.7L234.7,264.1L253.5,240L293.6,279.5L315.5,257.7L315.5,285.8L326.3,296.7L326.3,231.4L293.6,264.1ZM410.4,231.5L410.4,270.6L367,231.5L367,248L421.3,296.8L421.3,231.5L410.4,231.5ZM341.8,296.8L352.7,285.9L352.7,231.6L341.8,231.6L341.8,296.8ZM347.6,203.2C347.6,211 309.9,214.8 302.1,214.8C309.9,214.8 347.6,218.7 347.6,226.4C347.6,218.6 351.5,214.8 359.2,214.8C351.4,214.9 347.6,211 347.6,203.2Z',
+  x: 78.7, y: 203.2, w: 342.6, h: 93.6,
+};
+const PAGE = { w: 595.28, h: 841.89, m: 24 };  // A4，單位 pt
+const EXPORT_DPI = 200;
+const STORE = 'luxmin-labor-receipt-v1';
+const SESSION = 'luxmin-labor-receipt-payee-v1';
+// 柔卡色票：和頁面 CSS 的 :root 一致。tint 是全張唯一的強調色，只用在實付金額和簽收標記
+const C = {
+  ground: '#ebeae5', card: '#f7f6f2', tile: '#ecebe6', ink: '#26272b', muted: '#63646d', faint: '#a3a39d',
+  hair: 'rgba(38, 39, 43, 0.12)', rule: 'rgba(38, 39, 43, 0.32)',
+  tint: '#dde5d6', tintInk: '#2d4433', tintInk2: '#41584a', tintHair: 'rgba(45, 68, 51, 0.18)', dot: '#5d7f63',
+};
+const INK = C.ink;
+// 拉丁字和數字用 Manrope；中文交給系統字型，匯出時不用等網路字型的中文切片
+const SANS = 'Manrope, "PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", sans-serif';
+
+const $ = id => document.getElementById(id);
+const form = $('form');
+const F = form.elements;
+const p2 = n => String(n).padStart(2, '0');
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const slash = iso => (iso || '').replace(/-/g, '/');
+const stamp = d => `${slash(isoDay(d))} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const amount = s => { const n = parseInt(String(s ?? '').replace(/[^\d]/g, ''), 10); return Number.isFinite(n) ? n : 0; };
+const val = k => (F[k] && F[k].value || '').trim();
+const pct = r => `${+(r * 100).toFixed(2)}%`;
+
+// ---- 扣繳計算 ----
+function calc(cat, res, gross) {
+  const R = RULES, g = Math.max(0, Math.floor(gross || 0));
+  const nhiOf = base => Math.round(Math.min(base, R.nhiCap) * R.nhiRate);  // 補充保費：元以下四捨五入
+  const out = { tax: 0, nhi: 0, taxRule: '', nhiRule: '', warn: '' };
+  if (res === 'N') {
+    out.nhiRule = '非居住者通常沒有加保健保，不扣二代健保。';
+    out.warn = '非居住者的扣繳規定比較複雜，金額請跟記帳士確認。';
+    if (cat === '50') {
+      out.tax = Math.floor(g * (g <= R.minWage * 1.5 ? 0.06 : 0.18));
+      out.taxRule = `非居住者薪資：${fmt(R.minWage * 1.5)} 元以下扣 6%，超過扣 18%。`;
+    } else if (cat === '9A') {
+      out.tax = Math.floor(g * 0.2);
+      out.taxRule = '非居住者執行業務所得扣 20%。';
+    } else if (cat === '9B') {
+      out.tax = g <= R.nonRes9BFree ? 0 : Math.floor(g * 0.2);
+      out.taxRule = `非居住者稿費、講演鐘點費扣 20%，單次 ${fmt(R.nonRes9BFree)} 元以下免扣。`;
+    } else {
+      out.taxRule = '非居住者的其他所得要不要扣繳，請問記帳士。';
+    }
+    return out;
+  }
+  if (cat === '50') {
+    if (g >= R.salaryThreshold) out.tax = Math.floor(g * 0.05);  // 扣繳稅額：元以下捨去
+    if (g >= R.minWage) out.nhi = nhiOf(g);
+    out.taxRule = `兼職薪資單次給付達 ${fmt(R.salaryThreshold)} 元才扣 5%。`;
+    out.nhiRule = `達基本工資 ${fmt(R.minWage)} 元扣二代健保 ${pct(R.nhiRate)}。`;
+  } else if (cat === '9A' || cat === '9B') {
+    if (g > R.proThreshold) out.tax = Math.floor(g * 0.1);
+    if (g >= R.proThreshold) out.nhi = nhiOf(g);
+    out.taxRule = `單次給付超過 ${fmt(R.proThreshold)} 元扣 10%。`;
+    out.nhiRule = `達 ${fmt(R.proThreshold)} 元扣二代健保 ${pct(R.nhiRate)}。`;
+  } else {
+    out.taxRule = '其他所得不扣稅，也不扣二代健保。';
+  }
+  return out;
+}
+
+// 身分證字號、新式／舊式居留證號檢查碼。true 正確、false 錯誤、null 不是這些格式
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVXYWZIO';  // 依序對應 10–35
+function checkTwId(raw) {
+  const s = String(raw).toUpperCase().replace(/\s/g, '');
+  let m = /^([A-Z])([1289])(\d{8})$/.exec(s), digits;
+  if (m) digits = [m[2], ...m[3]].map(Number);
+  else if ((m = /^([A-Z])([A-D])(\d{8})$/.exec(s))) digits = [(LETTERS.indexOf(m[2]) + 10) % 10, ...[...m[3]].map(Number)];
+  else return null;
+  const code = LETTERS.indexOf(m[1]) + 10;
+  const w = [8, 7, 6, 5, 4, 3, 2, 1, 1];
+  const sum = Math.floor(code / 10) + (code % 10) * 9 + digits.reduce((a, d, i) => a + d * w[i], 0);
+  return sum % 10 === 0;
+}
+
+// ---- 連結：只放公司和這次工作的資料，不放任何個資 ----
+function b64enc(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64dec(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
+}
+function readLink() {
+  const m = /[#&]f=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (!m) return null;
+  try {
+    const o = b64dec(m[1]), c = o.c || {}, j = o.j || {};
+    const str = (x, n = 200) => typeof x === 'string' ? x.slice(0, n) : '';
+    const num = x => Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0;
+    const out = {
+      c: { name: str(c.name, 80), taxId: str(c.taxId, 20), contact: str(c.contact, 80), logo: c.logo !== false },
+      j: {
+        content: str(j.content), workDate: str(j.workDate, 40),
+        docDate: /^\d{4}-\d{2}-\d{2}$/.test(j.docDate) ? j.docDate : '',
+        cat: CATS[j.cat] ? j.cat : '50', res: j.res === 'N' ? 'N' : 'R',
+        gross: num(j.gross), tax: num(j.tax), nhi: num(j.nhi),
+        pay: j.pay === 'transfer' ? 'transfer' : 'cash', needId: j.needId !== false,
+      },
+    };
+    return out.c.name && out.j.content && out.j.gross ? out : 'bad';
+  } catch (e) {
+    return 'bad';
+  }
+}
+const pageUrl = () => location.href.split('#')[0];
+
+// ---- 狀態 ----
+let MODE = 'company', LINK = null, exported = false, showMissing = false;
+const files = { front: null, back: null };   // 已加浮水印的 canvas，只在記憶體裡
+let strokes = [], signedAt = null;            // 簽名筆畫，座標以簽名框寬度為 1
+
+const COMPANY_FIELDS = ['coName', 'coTaxId', 'coContact'];
+const JOB_FIELDS = ['content', 'workDate', 'cat', 'res', 'gross', 'taxManual', 'nhiManual', 'pay'];
+const FLAGS = ['coLogo', 'manual', 'needId'];
+const PAYEE_FIELDS = ['name', 'idNo', 'phone', 'nation', 'email', 'address', 'bank', 'branch', 'account', 'holder'];
+
+function model() {
+  let co, job;
+  if (MODE === 'payee') {
+    co = LINK.c; job = LINK.j;
+  } else {
+    co = { name: val('coName'), taxId: val('coTaxId'), contact: val('coContact'), logo: F.coLogo.checked };
+    const gross = amount(F.gross.value);
+    const auto = calc(F.cat.value, F.res.value, gross);
+    const manual = F.manual.checked;
+    job = {
+      content: val('content'), workDate: val('workDate'), docDate: F.docDate.value,
+      cat: F.cat.value, res: F.res.value, gross,
+      tax: manual ? amount(F.taxManual.value) : auto.tax,
+      nhi: manual ? amount(F.nhiManual.value) : auto.nhi,
+      pay: F.pay.value, needId: F.needId.checked,
+    };
+  }
+  const payee = Object.fromEntries(PAYEE_FIELDS.map(k => [k, val(k)]));
+  payee.idNo = payee.idNo.toUpperCase();
+  return { co, job, payee, net: job.gross - job.tax - job.nhi };
+}
+const catLabel = j => `${j.cat} ${CATS[j.cat].name}${j.res === 'N' ? '（非居住者）' : ''}`;
+const payLabel = j => j.pay === 'transfer' ? '匯款' : '現金';
+
+function noticeText(m) {
+  const co = m.co.name || '本公司';
+  const items = ['姓名', '身分證字號（或居留證號）', '國籍', '戶籍地址', '聯絡方式'];
+  if (m.job.needId) items.push('身分證影本');
+  if (m.job.pay === 'transfer') items.push('匯款帳戶');
+  return `${co}為辦理勞務報酬給付、所得稅扣繳及二代健保補充保費申報，蒐集您的${items.join('、')}。這些資料只在上述目的範圍內使用，並依法提供稅務及健保主管機關，保存到法定憑證保存期限屆滿後銷毀。您可以依個人資料保護法第 3 條，向${co}請求查詢、閱覽、製給複本、補充或更正、停止蒐集處理利用或刪除；如果不提供，${co}將無法完成報酬給付與扣繳申報。`;
+}
+const statementText = m =>
+  `本人確實提供上列勞務，${m.job.pay === 'transfer' ? '上列實付金額請匯入上列帳戶' : '上列實付金額已如數收訖'}。本人已閱讀本單底部的個人資料蒐集告知事項，並確認以上資料正確。`;
+
+// ---- 存檔：公司端記在 localStorage；領款人資料只放 sessionStorage，關掉分頁就清除 ----
+function saveLocal() {
+  if (MODE !== 'company') return;
+  const out = {};
+  [...COMPANY_FIELDS, ...JOB_FIELDS].forEach(k => { out[k] = F[k].value; });
+  FLAGS.forEach(k => { out[k] = F[k].checked; });
+  try { localStorage.setItem(STORE, JSON.stringify(out)); } catch (e) {}
+}
+function loadLocal() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
+  if (!s || typeof s !== 'object') s = {};
+  const D = { coName: CONFIG.company.name, coTaxId: CONFIG.company.taxId, coContact: CONFIG.company.contact, cat: CONFIG.defaultCategory, res: 'R', pay: 'cash' };
+  [...COMPANY_FIELDS, ...JOB_FIELDS].forEach(k => {
+    const v = typeof s[k] === 'string' ? s[k] : D[k];
+    if (typeof v === 'string' && (F[k].tagName !== 'SELECT' || [...F[k].options].some(o => o.value === v))) F[k].value = v;
+  });
+  const DF = { coLogo: CONFIG.useLogo, manual: false, needId: CONFIG.needId };
+  FLAGS.forEach(k => { F[k].checked = typeof s[k] === 'boolean' ? s[k] : DF[k]; });
+  F.docDate.value = isoDay();
+  if (!F.workDate.value) F.workDate.value = slash(isoDay());
+}
+function saveSession() {
+  const out = {};
+  PAYEE_FIELDS.forEach(k => { out[k] = F[k].value; });
+  try { sessionStorage.setItem(SESSION, JSON.stringify(out)); } catch (e) {}
+}
+function loadSession() {
+  let s = null;
+  try { s = JSON.parse(sessionStorage.getItem(SESSION) || 'null'); } catch (e) {}
+  if (s && typeof s === 'object') PAYEE_FIELDS.forEach(k => { if (typeof s[k] === 'string') F[k].value = s[k]; });
+}
+
+// ============================================================
+// 勞報單版面（柔卡）：畫在 canvas 上，預覽和 PDF 用同一份
+// 尺寸照設計稿：794px 寬的稿子 × 0.75 = A4 的 pt
+// ============================================================
+const font = (size, weight = 400) => `${weight} ${size}px ${SANS}`;
+let logoPath = null;
+
+function wrap(ctx, text, maxW) {
+  const lines = [], width = s => ctx.measureText(s).width;
+  for (const para of String(text ?? '').split('\n')) {
+    const tokens = para.match(/[\x21-\x7e]+\s*|\s+|\S/gu) || [];
+    let line = '';
+    for (let t of tokens) {
+      if (!line) t = t.trimStart();
+      if (width(line + t) <= maxW) { line += t; continue; }
+      if (line.trim()) { lines.push(line.trimEnd()); line = ''; t = t.trimStart(); }
+      for (const ch of t) {
+        if (line && width(line + ch) > maxW) { lines.push(line); line = ch; } else line += ch;
+      }
+    }
+    lines.push(line.trimEnd());
+  }
+  return lines;
+}
+function drawLogo(ctx, cx, cy, h, color) {
+  logoPath = logoPath || new Path2D(LOGO.d);
+  const s = h / LOGO.h;
+  ctx.save();
+  ctx.translate(cx - (LOGO.w * s) / 2, cy - h / 2);
+  ctx.scale(s, s);
+  ctx.translate(-LOGO.x, -LOGO.y);
+  ctx.fillStyle = color;
+  ctx.fill(logoPath);
+  ctx.restore();
+}
+function drawContain(ctx, img, x, y, w, h) {
+  const r = Math.min(w / img.width, h / img.height), dw = img.width * r, dh = img.height * r;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+function rrPath(ctx, x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function roundRect(ctx, x, y, w, h, r, fill) {
+  ctx.beginPath();
+  rrPath(ctx, x, y, w, h, r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+function traceStroke(ctx, s, scale, ox, oy) {
+  const P = i => [ox + s[i].x * scale, oy + s[i].y * scale];
+  if (s.length === 1) {
+    const [x, y] = P(0);
+    ctx.beginPath(); ctx.arc(x, y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  ctx.beginPath();
+  ctx.moveTo(...P(0));
+  for (let i = 1; i < s.length - 1; i++) {
+    const [x1, y1] = P(i), [x2, y2] = P(i + 1);
+    ctx.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2);
+  }
+  ctx.lineTo(...P(s.length - 1));
+  ctx.stroke();
+}
+function drawSignature(ctx, x, y, w, h) {
+  const pts = strokes.flat();
+  if (!pts.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  pts.forEach(p => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+  const bw = Math.max(x1 - x0, 0.01), bh = Math.max(y1 - y0, 0.01);
+  const s = Math.min(w / bw, h / bh, w / 0.55);
+  const ox = x + (w - bw * s) / 2 - x0 * s, oy = y + (h - bh * s) / 2 - y0 * s;
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = INK;
+  ctx.lineWidth = Math.max(0.9, Math.min(2, s * 0.0068));
+  ctx.lineCap = ctx.lineJoin = 'round';
+  strokes.forEach(st => traceStroke(ctx, st, s, ox, oy));
+  ctx.restore();
+}
+
+// focus：預覽時要亮起的區塊（FOCUS 的 key）；匯出 PDF 時不傳
+function drawSheet(ctx, m, k, focus) {
+  const W = PAGE.w, H = PAGE.h, M = PAGE.m, CW = W - M * 2;
+  const G = 7.5, R = 10.5, PX = 18, PY = 15;   // 卡片間距、圓角、內距
+  const p = m.payee, j = m.job, signed = !!signedAt && hasSignature();
+
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.fillStyle = C.ground;
+  ctx.fillRect(0, 0, W, H);
+
+  // 文字工具：y 一律是行框的頂端
+  const text = (s, x, y, o = {}) => {
+    const { size = 8.25, weight = 400, color = C.ink, align = 'left', lh = 1.5 } = o;
+    ctx.font = font(size, weight);
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s, x, y + (size * lh) / 2);
+  };
+  const widthOf = (s, size, weight = 400) => { ctx.font = font(size, weight); return ctx.measureText(s).width; };
+  const linesOf = (s, w, o = {}) => { ctx.font = font(o.size ?? 8.25, o.weight ?? 400); return wrap(ctx, s, w); };
+  const paraH = (s, w, o = {}) => linesOf(s, w, o).length * (o.size ?? 8.25) * (o.lh ?? 1.5);
+  const para = (s, x, y, w, o = {}) => {
+    const step = (o.size ?? 8.25) * (o.lh ?? 1.5);
+    linesOf(s, w, o).forEach((l, i) => text(l, x, y + i * step, o));
+  };
+  const rule = (x, y, w, color = C.rule, width = 0.5) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
+  };
+  // 標籤＋值的清單；值是空的就留一條線，印出來可以手寫
+  const DL = { lw: 55, size: 8.25, lh: 1.55, gap: 2.5, blank: 18 };
+  const FIRST = DL.size * DL.lh;
+  const rowH = (v, w) => v ? paraH(v, w - DL.lw, DL) : DL.blank;
+  const dlH = (rows, w) => rows.reduce((a, r) => a + rowH(r[1], w), 0) + DL.gap * (rows.length - 1);
+  // 預覽上可以點的地方：點了跳到對應的欄位（key 是表單欄位，card 是所在的卡片）
+  const hits = [], hit = (key, label, card, x, y, w, h) => hits.push({ key, label, card, r: [x, y, w, h] });
+  let card = null;
+  const dl = (rows, x, y, w) => {
+    for (const [l, v, key] of rows) {
+      const h = rowH(v, w);
+      if (key) hit(key, l, card, x, y - DL.gap / 2, w, h + DL.gap);
+      text(l, x, v ? y : y + h - FIRST, { size: 7.5, color: C.muted, lh: FIRST / 7.5 });
+      if (v) para(v, x + DL.lw, y, w - DL.lw, DL);
+      else rule(x + DL.lw, y + h - 2, w - DL.lw);
+      y += h + DL.gap;
+    }
+  };
+  const LABEL = { size: 7.9, color: C.muted, lh: 1.4 }, LABEL_H = 7.9 * 1.4;
+  const TITLE = { size: 9.75, weight: 700, lh: 13.5 / 9.75 };
+
+  // ---- 先量每張卡的高度 ----
+  const HX = 21, HY = 18, hw = CW - HX * 2, META = 8.6;
+  const metaRows = [[]];
+  {
+    let x = 0;
+    for (const [l, v0] of [['單據日期', slash(j.docDate)], ['所得類別', catLabel(j)], ['付款方式', payLabel(j)]]) {
+      const v = v0 || '—', w = widthOf(l, META) + 4 + widthOf(v, META);
+      if (x && x + w > hw) { metaRows.push([]); x = 0; }
+      metaRows[metaRows.length - 1].push({ l, v, x });
+      x += w + 15;
+    }
+  }
+  const headH = HY + 19.5 + 15 + 27 + 6 + metaRows.length * 13 + HY;
+
+  const half = (CW - G) / 2, pw = half - PX * 2;
+  const NAME = { size: 10.5, weight: 700, lh: 1.4 };
+  const nameH = s => s ? paraH(s, pw, NAME) : 20;
+  const coRows = [['統一編號', m.co.taxId, 'coTaxId'], ['聯絡方式', m.co.contact, 'coContact']];
+  const peRows = [['身分證字號', p.idNo, 'idNo'], ['國籍', p.nation, 'nation'], ['聯絡電話', p.phone, 'phone'], ['Email', p.email, 'email'], ['戶籍地址', p.address, 'address']];
+  const partyIn = (name, rows) => LABEL_H + 4 + nameH(name) + 6 + dlH(rows, pw);
+  const partyH = PY * 2 + Math.max(partyIn(m.co.name, coRows), partyIn(p.name, peRows));
+
+  const SW = 225, LW = CW - G - SW, lw = LW - PX * 2, AMT_W = 72;
+  const JOB = { size: 9, weight: 600, lh: 1.5 };
+  const jobH = j.content ? paraH(j.content, lw - AMT_W, JOB) : 18;
+  const transfer = j.pay === 'transfer';
+  const bankRows = [['銀行', [p.bank, p.branch].filter(Boolean).join(' '), 'bank'], ['戶名', p.holder, 'holder'], ['帳號', p.account, 'account']];
+  const payH = transfer ? dlH(bankRows, lw) : 8.6 * 1.6;
+  const leftH = PY + 13.5 + 7.5 + jobH + 2 + 12 + 10 + 10 + LABEL_H + 3 + payH + PY;
+  const rightH = PY + 12 + 3 + 31 + 8 + 8 + 3 * 12.4 + 2 * 2 + PY;
+  const serviceH = Math.max(leftH, rightH);
+
+  const notice = '個人資料蒐集告知：' + noticeText(m);
+  const NOTE = { size: 6.6, lh: 1.7, color: C.muted };
+  const noteW = CW - 12, noteH = paraH(notice, noteW, NOTE);
+  const footTop = H - M - noteH - 13;
+
+  const iw = CW - PX * 2, sigW = (iw - G * 2) / 3, SIG_H = 72, stW = iw - sigW - 15;
+  const STMT = { size: 8.25, lh: 1.75 };
+  const stmt = statementText(m), stH = paraH(stmt, stW, STMT);
+  const signBase = PY + 13.5 + 9 + Math.max(SIG_H, stH) + PY;
+  // 內容太長時先縮身分證影本，讓整張維持一頁
+  let idH = 0;
+  if (j.needId) {
+    const used = headH + partyH + serviceH + G * 3 + signBase + G;
+    idH = Math.max(96, Math.min(172, footTop - G - M - used));
+  }
+
+  // ---- 表頭 ----
+  let y = M;
+  const Z = { head: [M, y, CW, headH] };
+  roundRect(ctx, M, y, CW, headH, R, C.card);
+  hit('coName', '公司名稱', 'head', ...Z.head);
+  {
+    const x = M + HX, cy = y + HY + 9.75;
+    hit(m.co.logo ? 'coLogo' : 'coName', m.co.logo ? '表頭 Logo' : '公司名稱', 'head', x - 6, y + HY - 4, hw / 2, 27.5);
+    if (m.co.logo) drawLogo(ctx, x + (12 * LOGO.w / LOGO.h) / 2, cy, 12, C.ink);
+    else text(m.co.name, x, cy - 7.35, { size: 10.5, weight: 700, lh: 1.4 });
+    if (signed) {
+      const t = `已簽收 ${stamp(signedAt)}`, chipW = widthOf(t, 8.25, 600) + 18 + 9.75, cx = M + CW - HX - chipW;
+      roundRect(ctx, cx, cy - 9.75, chipW, 19.5, 9.75, C.tint);
+      ctx.fillStyle = C.dot;
+      ctx.beginPath(); ctx.arc(cx + 11.25, cy, 2.25, 0, Math.PI * 2); ctx.fill();
+      text(t, cx + 18.75, cy - 6.19, { size: 8.25, weight: 600, color: C.tintInk });
+    }
+    const base = y + HY + 19.5 + 15 + 21.5;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = C.ink;
+    ctx.font = font(22.5, 700);
+    ctx.fillText('勞務報酬單', x, base);
+    const tw = ctx.measureText('勞務報酬單').width;
+    ctx.fillStyle = C.muted;
+    ctx.font = font(10.5, 400);
+    ctx.fillText('Labor Receipt', x + tw + 9, base);
+    let my = y + HY + 19.5 + 15 + 27 + 6;
+    const META_KEY = { 單據日期: 'docDate', 所得類別: 'cat', 付款方式: 'pay' };
+    for (const row of metaRows) {
+      for (const it of row) {
+        hit(META_KEY[it.l], it.l, 'head', x + it.x - 4, my - 2, widthOf(it.l, META) + 4 + widthOf(it.v, META) + 8, 17);
+        text(it.l, x + it.x, my, { size: META, color: C.muted, lh: 13 / META });
+        text(it.v, x + it.x + widthOf(it.l, META) + 4, my, { size: META, lh: 13 / META });
+      }
+      my += 13;
+    }
+  }
+  y += headH + G;
+
+  // ---- 雙方 ----
+  const party = (x, label, name, rows) => {
+    const co = x === M;
+    card = co ? 'co' : 'payee';
+    Z[card] = [x, y, half, partyH];
+    roundRect(ctx, x, y, half, partyH, R, C.card);
+    hit(co ? 'coName' : 'name', co ? '公司名稱' : '姓名', card, ...Z[card]);
+    let yy = y + PY;
+    text(label, x + PX, yy, LABEL);
+    yy += LABEL_H + 4;
+    hit(co ? 'coName' : 'name', co ? '公司名稱' : '姓名', card, x + PX, yy - 3, pw, nameH(name) + 6);
+    if (name) para(name, x + PX, yy, pw, NAME); else rule(x + PX, yy + 18, pw);
+    yy += nameH(name) + 6;
+    dl(rows, x + PX, yy, pw);
+  };
+  party(M, '發款單位', m.co.name, coRows);
+  party(M + half + G, '領款人', p.name, peRows);
+  y += partyH + G;
+
+  // ---- 勞務與帳戶（左）、實付金額（右，淡綠） ----
+  Z.job = [M, y, LW, serviceH];
+  roundRect(ctx, M, y, LW, serviceH, R, C.card);
+  card = 'job';
+  hit('content', '勞務內容', card, ...Z.job);
+  {
+    const x = M + PX;
+    let yy = y + PY;
+    text('勞務內容', x, yy, TITLE);
+    yy += 13.5 + 7.5;
+    hit('content', '勞務內容', card, x, yy - 3, lw - AMT_W, jobH + 3);
+    hit('gross', '應付總額', card, x + lw - AMT_W, yy - 3, AMT_W, jobH + 2 + 12 + 3);
+    hit('workDate', '合作日期', card, x, yy + jobH, lw - AMT_W, 14);
+    if (j.content) para(j.content, x, yy, lw - AMT_W, JOB); else rule(x, yy + 16, lw - AMT_W - 12);
+    text(fmt(j.gross), x + lw, yy, { ...JOB, align: 'right' });
+    yy += jobH + 2;
+    const SUB = { size: 7.9, color: C.muted, lh: 12 / 7.9 };
+    text(j.workDate ? `合作日期 ${j.workDate}` : '合作日期', x, yy, SUB);
+    text('應付金額', x + lw, yy, { ...SUB, align: 'right' });
+    yy += 12 + 10;
+    rule(x, yy, lw, C.hair, 0.75);
+    yy += 10;
+    if (!transfer) hit('pay', '付款方式', card, x, yy - 3, lw, LABEL_H + 3 + 8.6 * 1.6 + 6);
+    text(transfer ? '匯款帳戶' : '付款方式', x, yy, LABEL);
+    yy += LABEL_H + 3;
+    if (transfer) dl(bankRows, x, yy, lw); else text('現金', x, yy, { size: 8.6, lh: 1.6 });
+  }
+  {
+    const x0 = M + LW + G, x = x0 + PX, w = SW - PX * 2;
+    Z.amount = [x0, y, SW, serviceH];
+    roundRect(ctx, x0, y, SW, serviceH, R, C.tint);
+    hit('gross', '應付總額', 'amount', ...Z.amount);
+    let yy = y + PY;
+    text('實付金額', x, yy, { size: 8.25, weight: 600, color: C.tintInk, lh: 12 / 8.25 });
+    yy += 12 + 3;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = C.tintInk;
+    ctx.font = font(10.5, 500);
+    ctx.fillText('NT$', x, yy + 25);
+    const nw = ctx.measureText('NT$').width;
+    ctx.font = font(25.5, 600);
+    ctx.fillText(fmt(m.net), x + nw + 4.5, yy + 25);
+    yy += 31 + 8;
+    rule(x, yy, w, C.tintHair, 0.75);
+    yy += 8;
+    [['應付金額', j.gross, false], ['代扣所得稅', j.tax, true], ['二代健保補充保費', j.nhi, true]].forEach(([l, v, neg]) => {
+      text(l, x, yy, { size: 8.25, color: C.tintInk2 });
+      text(neg && v ? `−${fmt(v)}` : fmt(v), x + w, yy, { size: 8.25, color: C.tintInk2, align: 'right' });
+      yy += 12.4 + 2;
+    });
+  }
+  y += serviceH + G;
+
+  // ---- 身分證影本與簽收 ----
+  Z.sign = [M, y, CW, signBase + (j.needId ? idH + G : 0)];
+  roundRect(ctx, M, y, CW, Z.sign[3], R, C.card);
+  hit('sig', '簽名', 'sign', ...Z.sign);
+  {
+    const x = M + PX;
+    let yy = y + PY;
+    text(j.needId ? '身分證影本與簽收' : '簽收', x, yy, TITLE);
+    yy += 13.5 + 9;
+    if (j.needId) {
+      const tw = (iw - G) / 2;
+      [['正面', files.front], ['反面', files.back]].forEach(([l, img], i) => {
+        const tx = x + (tw + G) * i;
+        roundRect(ctx, tx, yy, tw, idH, 7.5, C.tile);
+        hit(i ? 'back' : 'front', `身分證${l}`, 'sign', tx, yy, tw, idH);
+        if (img) drawContain(ctx, img, tx + 7.5, yy + 7.5, tw - 15, idH - 25);
+        else text('未附', tx + tw / 2, yy + (idH - 18) / 2 - 6, { size: 9, color: C.faint, align: 'center' });
+        text(l, tx + 9, yy + idH - 16, { size: 7.5, color: C.muted, lh: 1.6 });
+      });
+      yy += idH + G;
+    }
+    roundRect(ctx, x, yy, sigW, SIG_H, 7.5, C.tile);
+    hit('sig', '簽名', 'sign', x, yy, sigW, SIG_H);
+    hit('agree', '確認聲明', 'sign', x + sigW + 9, yy - 3, stW + 6, Math.max(SIG_H, stH) + 6);
+    drawSignature(ctx, x + 12, yy + 6, sigW - 24, SIG_H - 30);
+    rule(x + 10, yy + SIG_H - 19, sigW - 20);
+    text('領款人簽名', x + 10, yy + SIG_H - 17, { size: 7.5, color: C.muted, lh: 1.6 });
+    if (signed) text(stamp(signedAt), x + sigW - 10, yy + SIG_H - 17, { size: 7.5, color: C.muted, lh: 1.6, align: 'right' });
+    para(stmt, x + sigW + 15, yy + 2, stW, STMT);
+  }
+
+  // ---- 頁尾：個資告知 ----
+  para(notice, M + 6, footTop, noteW, NOTE);
+  hit('agree', '個資告知', null, M, footTop - 3, CW, noteH + 6);
+  text(`由 Luxmin 勞報單產生器產生 · 扣繳規則 ${RULES.year - 1911} 年度`, M + 6, footTop + noteH + 3, { size: 6, color: C.faint });
+
+  const spot = (Array.isArray(focus) ? focus : focus ? FOCUS[focus] || [] : []).map(z => Z[z]).filter(Boolean);
+  if (spot.length) {
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    spot.forEach(r => rrPath(ctx, r[0], r[1], r[2], r[3], R));
+    ctx.fillStyle = 'rgba(235, 234, 229, 0.62)';
+    ctx.fill('evenodd');
+  }
+  ctx.restore();
+  Z.hits = hits;
+  return Z;
+}
+
+// ============================================================
+// PDF：把整頁 JPEG 包進一頁 A4，另外附上欄位資料（JSON）
+// ============================================================
+function pdfText(s) {  // UTF-16BE 十六進位字串，給中文標題用
+  let hex = 'FEFF';
+  for (let i = 0; i < s.length; i++) hex += s.charCodeAt(i).toString(16).padStart(4, '0').toUpperCase();
+  return `<${hex}>`;
+}
+function pdfDate(d) {
+  const tz = -d.getTimezoneOffset(), a = Math.abs(tz);
+  return `D:${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}${tz >= 0 ? '+' : '-'}${p2(Math.floor(a / 60))}'${p2(a % 60)}'`;
+}
+function makePdf(jpeg, pxW, pxH, { title, json, created }) {
+  const enc = new TextEncoder(), chunks = [], offs = [];
+  let size = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; chunks.push(b); size += b.length; };
+  const obj = (n, dict, stream) => {
+    offs[n] = size;
+    add(`${n} 0 obj\n`);
+    if (stream) { add(dict.replace('%LEN%', stream.length)); add('\nstream\n'); add(stream); add('\nendstream'); }
+    else add(dict);
+    add('\nendobj\n');
+  };
+  const { w: W, h: H } = PAGE;
+  const content = enc.encode(`q\n${W} 0 0 ${H} 0 0 cm\n/Im0 Do\nQ\n`);
+  const data = enc.encode(json);
+  add('%PDF-1.7\n');
+  add(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(receipt-data.json) 6 0 R] >> >> >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %LEN% >>`, jpeg);
+  obj(5, '<< /Length %LEN% >>', content);
+  obj(6, '<< /Type /Filespec /F (receipt-data.json) /UF (receipt-data.json) /EF << /F 7 0 R >> >>');
+  obj(7, `<< /Type /EmbeddedFile /Subtype /application#2Fjson /Params << /Size ${data.length} /CreationDate (${pdfDate(created)}) >> /Length %LEN% >>`, data);
+  obj(8, `<< /Title ${pdfText(title)} /Producer (Luxmin Labor Receipt Generator) /CreationDate (${pdfDate(created)}) >>`);
+  const xref = size;
+  let tail = 'xref\n0 9\n0000000000 65535 f \n';
+  for (let i = 1; i <= 8; i++) tail += `${String(offs[i]).padStart(10, '0')} 00000 n \n`;
+  add(`${tail}trailer\n<< /Size 9 /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out = new Uint8Array(size);
+  let o = 0;
+  chunks.forEach(c => { out.set(c, o); o += c.length; });
+  return out;
+}
+
+function receiptData(m, now) {
+  return {
+    schema: 'luxmin-labor-receipt/1',
+    exportedAt: now.toISOString(),
+    signedAt: signedAt && hasSignature() ? signedAt.toISOString() : null,
+    rulesYear: RULES.year,
+    company: { name: m.co.name, taxId: m.co.taxId, contact: m.co.contact },
+    job: { content: m.job.content, workDate: m.job.workDate, docDate: m.job.docDate, category: m.job.cat, categoryName: CATS[m.job.cat].name,
+      resident: m.job.res !== 'N', gross: m.job.gross, tax: m.job.tax, nhi: m.job.nhi, net: m.net, payment: m.job.pay },
+    payee: m.payee,
+    attachments: { idFront: !!files.front, idBack: !!files.back, signature: hasSignature() },
+  };
+}
+const fileName = m => `勞報單_${(m.payee.name || '未填').replace(/[\\/:*?"<>|\s]+/g, '')}_${(m.job.docDate || isoDay()).replace(/-/g, '')}.pdf`;
+
+// 匯出前確定 Manrope 已載入，不然 PDF 會用備用字型
+const fontsReady = () => document.fonts
+  ? Promise.all([400, 500, 600, 700].map(w => document.fonts.load(`${w} 12px Manrope`, 'NT$0123'))).catch(() => {})
+  : Promise.resolve();
+
+async function buildPdf(m) {
+  await fontsReady();
+  const k = EXPORT_DPI / 72, c = document.createElement('canvas');
+  c.width = Math.round(PAGE.w * k);
+  c.height = Math.round(PAGE.h * k);
+  drawSheet(c.getContext('2d'), m, k);
+  const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', 0.9));
+  const jpeg = new Uint8Array(await blob.arrayBuffer());
+  const now = new Date();
+  const pdf = makePdf(jpeg, c.width, c.height, {
+    title: `勞務報酬單 ${m.payee.name} ${slash(m.job.docDate)}`.trim(),
+    json: JSON.stringify(receiptData(m, now), null, 2),
+    created: now,
+  });
+  return new File([pdf], fileName(m), { type: 'application/pdf' });
+}
+
+// ---- 檢查必填 ----
+function hasSignature() {
+  const pts = strokes.flat();
+  if (pts.length < 6) return false;
+  const xs = pts.map(p => p.x);
+  return Math.max(...xs) - Math.min(...xs) > 0.04;
+}
+function missingList(m) {
+  const miss = [];
+  if (MODE === 'company') {
+    if (!m.co.name) miss.push(['公司名稱', 'coName']);
+    if (!m.job.content) miss.push(['勞務內容', 'content']);
+    if (!m.job.gross) miss.push(['應付總額', 'gross']);
+  }
+  const p = m.payee;
+  if (!p.name) miss.push(['姓名', 'name']);
+  if (!p.idNo) miss.push(['身分證字號', 'idNo']);
+  else if (checkTwId(p.idNo) === false) miss.push(['身分證字號（檢查碼不對）', 'idNo']);
+  if (!p.address) miss.push(['戶籍地址', 'address']);
+  if (m.job.pay === 'transfer') {
+    if (!p.bank) miss.push(['銀行', 'bank']);
+    if (!p.account) miss.push(['帳號', 'account']);
+    if (!p.holder) miss.push(['戶名', 'holder']);
+  }
+  if (m.job.needId) {
+    if (!files.front) miss.push(['身分證正面', 'front']);
+    if (!files.back) miss.push(['身分證反面', 'back']);
+  }
+  if (!hasSignature()) miss.push(['簽名', 'sig']);
+  if (!F.agree.checked) miss.push(['勾選個資告知', 'agree']);
+  return miss;
+}
+function markMissing(miss, summary = true) {
+  const keys = new Set(miss.map(x => x[1]));
+  [...COMPANY_FIELDS, 'content', 'gross', ...PAYEE_FIELDS].forEach(k => F[k].setAttribute('aria-invalid', String(keys.has(k))));
+  document.querySelectorAll('.upload').forEach(t => t.setAttribute('aria-invalid', String(keys.has(t.dataset.side))));
+  $('sig-wrap').classList.toggle('invalid', keys.has('sig'));
+  $('agree-label').classList.toggle('invalid', keys.has('agree'));
+  $('missing').textContent = summary && miss.length ? `還沒完成：${miss.map(x => x[0]).join('、')}` : '';
+}
+function fieldEl(key) {
+  return key === 'sig' ? $('sig-wrap') : key === 'front' || key === 'back' ? document.querySelector(`.upload[data-side="${key}"] input`) : F[key];
+}
+function focusMissing(key) {
+  const el = fieldEl(key);
+  if (!el) return;
+  (key === 'front' || key === 'back' ? el.closest('.upload') : el).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (el.focus) setTimeout(() => el.focus({ preventScroll: true }), 350);
+}
+
+// ============================================================
+// 填寫關卡：像 Apple 選購頁一關一關往下。
+// 領款人按「繼續」通過這一關，下一關才會亮起來；公司端全部打開
+// ============================================================
+const STAGES = [
+  { id: 'amount', el: 'stage-amount', keys: [], payeeOnly: true },
+  { id: 'basic', el: 'step-basic', keys: ['name', 'idNo', 'address'] },
+  { id: 'bank', el: 'bank-fields', keys: ['bank', 'account', 'holder'], when: j => j.pay === 'transfer' },
+  { id: 'id', el: 'id-fields', keys: ['front', 'back'], when: j => j.needId },
+  { id: 'sign', el: 'step-sign', keys: ['sig', 'agree'] },
+  { id: 'send', el: 'stage-send', keys: [] },
+];
+const stagesFor = j => STAGES.filter(s => (!s.payeeOnly || MODE === 'payee') && (!s.when || s.when(j)));
+const stepOf = key => STAGES.find(s => s.keys.includes(key));
+const missText = miss => `還差：${miss.map(x => x[0]).join('、')}`;
+let reached = 0;            // 領款人目前走到第幾關（stagesFor 的索引）
+const checked = new Set();  // 按過「繼續」但沒填完的關卡：沒填的欄位會一直標紅
+let canShareFiles = false, sharePrimary = false;
+
+function renderStages(m, miss) {
+  const keys = new Set(miss.map(x => x[1])), list = stagesFor(m.job);
+  STAGES.forEach(s => {
+    const el = $(s.el), i = list.indexOf(s);
+    el.hidden = i < 0;
+    if (i < 0) return;
+    const locked = MODE === 'payee' && i > reached;
+    el.classList.toggle('locked', locked);
+    el.inert = locked;
+    el.classList.toggle('passed', s.id !== 'send' && (MODE !== 'payee' || i < reached));
+    el.classList.toggle('done', !s.keys.some(k => keys.has(k)));
+    const msg = el.querySelector('.stage-msg');
+    if (msg && msg.textContent) {
+      const rest = miss.filter(x => s.keys.includes(x[1]));
+      msg.textContent = rest.length ? missText(rest) : '';
+    }
+  });
+}
+document.querySelectorAll('.stage-next').forEach(b => b.addEventListener('click', () => {
+  const sec = b.closest('.stage'), st = STAGES.find(s => s.id === sec.dataset.stage);
+  const m = model(), list = stagesFor(m.job), i = list.indexOf(st);
+  const miss = missingList(m).filter(x => st.keys.includes(x[1]));
+  if (miss.length) {
+    checked.add(st.id);
+    update();
+    sec.querySelector('.stage-msg').textContent = missText(miss);
+    focusMissing(miss[0][1]);
+    return;
+  }
+  reached = Math.max(reached, i + 1);
+  update();
+  const next = $(list[i + 1].el);
+  requestAnimationFrame(() => next.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}));
+
+// ============================================================
+// 預覽：電腦上放在左邊、跟著捲動，填到哪一區就亮起那一區並捲過去；
+// 手機上放在最後一關。點一下可以全螢幕放大
+// ============================================================
+const FOCUS = { company: ['head', 'co'], job: ['job', 'amount'], amount: ['amount'], basic: ['payee'], bank: ['job'], id: ['sign'], sign: ['sign'] };
+const mqWide = matchMedia('(min-width: 1000px)');
+let focusZone = null, lastZones = {}, followed = null;
+function activeZone() {
+  if (!mqWide.matches) return null;       // 手機上預覽在最後一關，要看整張，不打光
+  if (focusZone) return focusZone;
+  if (MODE !== 'payee') return null;
+  const s = stagesFor(LINK.j)[reached];   // 領款人：沒在打字時，亮起目前這一關
+  return s && FOCUS[s.id] ? s.id : null;
+}
+function followZone(z) {
+  const sc = $('pv-scroll'), r = z && lastZones[FOCUS[z][0]];
+  if (!r || !mqWide.matches || sc.scrollHeight <= sc.clientHeight + 4) return;
+  sc.scrollTo({ top: Math.max(0, r[1] * (sheet.clientWidth / PAGE.w) - 24), behavior: 'smooth' });
+}
+function placePreview() {
+  (mqWide.matches ? $('pv') : $('pv-slot')).append($('pv-frame'));
+  render();
+}
+form.addEventListener('focusin', e => {
+  const z = e.target.closest('[data-zone]')?.dataset.zone ?? null;
+  if (z !== focusZone) { focusZone = z; render(); }
+});
+form.addEventListener('focusout', e => {
+  if (e.relatedTarget && form.contains(e.relatedTarget)) return;
+  focusZone = null;
+  render();
+});
+
+let viewerReturn = null;
+async function openViewer() {
+  await fontsReady();
+  const k = 4, c = document.createElement('canvas');   // 放大兩倍時手機上字也夠清楚
+  c.width = Math.round(PAGE.w * k);
+  c.height = Math.round(PAGE.h * k);
+  drawSheet(c.getContext('2d'), model(), k);
+  $('viewer-img').src = c.toDataURL('image/jpeg', 0.92);
+  viewerReturn = document.activeElement;
+  $('viewer').classList.remove('zoom');
+  $('viewer-hint').textContent = '點一下放大';
+  $('viewer').hidden = false;
+  $('viewer').scrollTop = 0;
+  document.body.classList.add('viewing');
+  $('viewer-close').focus();
+}
+function closeViewer() {
+  $('viewer').hidden = true;
+  $('viewer-img').removeAttribute('src');
+  document.body.classList.remove('viewing');
+  if (viewerReturn && viewerReturn.focus) viewerReturn.focus({ preventScroll: true });
+}
+$('zoom').addEventListener('click', openViewer);
+$('viewer-close').addEventListener('click', closeViewer);
+// 點哪裡就放大哪裡：切換後把點的那一點捲回手指底下
+$('viewer-img').addEventListener('click', e => {
+  const v = $('viewer'), im = e.currentTarget, r = im.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  const zoom = v.classList.toggle('zoom');
+  $('viewer-hint').textContent = zoom ? '點一下縮回' : '點一下放大';
+  const r2 = im.getBoundingClientRect();
+  v.scrollLeft += r2.left + fx * r2.width - e.clientX;
+  v.scrollTop += r2.top + fy * r2.height - e.clientY;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
+
+// ---- 畫面更新 ----
+function calcRows(el, job) {
+  el.replaceChildren();
+  [['應付總額', job.gross, false], ['代扣所得稅', job.tax, true], ['二代健保補充保費', job.nhi, true]].forEach(([l, v, neg]) => {
+    const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b');
+    d.className = 'r';
+    s.textContent = l;
+    b.textContent = neg && v ? `−${fmt(v)}` : fmt(v);
+    d.append(s, b);
+    el.append(d);
+  });
+}
+function renderCalc(job, rules) {
+  const net = job.gross - job.tax - job.nhi, notes = $('c-notes');
+  $('c-net').textContent = fmt(net);
+  calcRows($('c-rows'), job);
+  notes.replaceChildren();
+  const note = (t, warn) => { const pEl = document.createElement('p'); pEl.textContent = t; if (warn) pEl.className = 'warn'; notes.append(pEl); };
+  note([rules.taxRule, rules.nhiRule].filter(Boolean).join(' ') + (F.manual.checked ? '（目前是手動調整的金額）' : ''));
+  if (rules.warn) note(rules.warn, true);
+  if (net < 0) note('扣繳金額超過應付總額，請再確認。', true);
+}
+
+let raf = 0;
+const sheet = $('sheet'), sheetCtx = sheet.getContext('2d');
+function render() {
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => {
+    const z = activeZone();
+    lastZones = drawSheet(sheetCtx, model(), sheet.width / PAGE.w, hoverCard ? [hoverCard] : z);
+    if (z !== followed) { followed = z; followZone(z); }
+  });
+}
+// 預覽的解析度跟著顯示大小走，放大了字還是清楚
+function fitSheet() {
+  const w = Math.round(sheet.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
+  if (w > 0 && Math.abs(w - sheet.width) > 1) {
+    sheet.width = w;
+    sheet.height = Math.round(w * PAGE.h / PAGE.w);
+    render();
+  }
+}
+if ('ResizeObserver' in window) new ResizeObserver(fitSheet).observe(sheet);
+// 電腦上：滑到預覽上的欄位會亮起那張卡，點了直接跳到右邊對應的格子。
+// 手機上預覽在最後一關，點了一樣是全螢幕放大
+let hoverCard = null;
+function canJump(key) {
+  const el = fieldEl(key);
+  if (!el || !el.getClientRects().length) return false;   // 藏起來的（公司欄位、現金時的帳戶）不跳
+  const st = el.closest('.stage');
+  return !(st && (st.inert || st.classList.contains('locked')));   // 領款人還沒走到的關卡不跳
+}
+function hitAt(e) {
+  if (!mqWide.matches) return null;
+  const b = sheet.getBoundingClientRect(), u = PAGE.w / b.width;
+  const x = (e.clientX - b.left) * u, y = (e.clientY - b.top) * u;
+  let best = null;
+  for (const h of lastZones.hits || []) {
+    const [hx, hy, hw, hh] = h.r;
+    if (x < hx || x > hx + hw || y < hy || y > hy + hh || !canJump(h.key)) continue;
+    if (!best || hw * hh < best.r[2] * best.r[3]) best = h;   // 疊在一起時取最小、最精確的那格
+  }
+  return best;
+}
+function setHover(c) {
+  if (c !== hoverCard) { hoverCard = c; render(); }
+}
+sheet.addEventListener('mousemove', e => {
+  const h = hitAt(e);
+  sheet.classList.toggle('jump', !!h);
+  sheet.title = h ? `編輯「${h.label}」` : '放大檢視';
+  setHover(h ? h.card : null);
+});
+sheet.addEventListener('mouseleave', () => setHover(null));
+sheet.addEventListener('click', e => {
+  const h = hitAt(e);
+  if (!h) { openViewer(); return; }
+  // 預覽上已經看得到這一區了，跳過去時不要再把預覽捲走
+  followed = fieldEl(h.key).closest('[data-zone]')?.dataset.zone ?? followed;
+  hoverCard = null;
+  focusMissing(h.key);
+});
+
+function update() {
+  const m = model();
+  saveLocal();
+  saveSession();
+
+  if (MODE === 'company') {
+    const auto = calc(F.cat.value, F.res.value, m.job.gross);
+    if (!F.manual.checked) { F.taxManual.value = auto.tax; F.nhiManual.value = auto.nhi; }
+    form.querySelector('[data-for="manual"]').hidden = !F.manual.checked;
+    $('cat-hint').textContent = CATS[F.cat.value].hint;
+    renderCalc(m.job, auto);
+    if (!$('link-out').hidden) $('link-url').value = linkUrl(m);
+  }
+
+  const idState = m.payee.idNo ? checkTwId(m.payee.idNo) : true;
+  $('id-hint').textContent = idState === false ? '檢查碼不對，可能有打錯，請對照證件再確認一次。'
+    : idState === null ? '不是台灣身分證或居留證的格式，請再確認一次。' : '';
+  $('id-hint').className = 'hint' + (idState === false ? ' warn' : '');
+  if (!showMissing) F.idNo.setAttribute('aria-invalid', String(idState === false));
+  const holderOff = m.job.pay === 'transfer' && m.payee.holder && m.payee.name && m.payee.holder !== m.payee.name;
+  $('holder-hint').textContent = holderOff ? '戶名和領款人姓名不同。勞務報酬原則上要匯給本人，請再確認。' : '';
+  $('holder-hint').className = 'hint' + (holderOff ? ' warn' : '');
+
+  $('notice').textContent = noticeText(m);
+  $('sig-ph').hidden = strokes.length > 0;
+  const miss = missingList(m);
+  if (showMissing) markMissing(miss);
+  else if (checked.size) {
+    markMissing(miss.filter(x => checked.has(stepOf(x[1])?.id)), false);
+    if (idState === false) F.idNo.setAttribute('aria-invalid', 'true');
+  }
+  renderStages(m, miss);
+  render();
+}
+
+// ---- 簽名板 ----
+const pad = $('sig-pad'), pctx = pad.getContext('2d');
+let cur = null, padRect = null;
+function sizePad() {
+  const r = pad.getBoundingClientRect();
+  if (!r.width) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  pad.width = Math.round(r.width * dpr);
+  pad.height = Math.round(r.height * dpr);
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawPad();
+}
+function drawPad() {
+  const r = pad.getBoundingClientRect();
+  pctx.clearRect(0, 0, r.width, r.height);
+  pctx.strokeStyle = pctx.fillStyle = INK;
+  pctx.lineWidth = 2.6;
+  pctx.lineCap = pctx.lineJoin = 'round';
+  strokes.forEach(s => traceStroke(pctx, s, r.width, 0, 0));
+}
+const padPoint = e => ({ x: (e.clientX - padRect.left) / padRect.width, y: (e.clientY - padRect.top) / padRect.width });
+pad.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  padRect = pad.getBoundingClientRect();
+  try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+  cur = [padPoint(e)];
+  strokes.push(cur);
+  $('sig-ph').hidden = true;
+  drawPad();
+});
+pad.addEventListener('pointermove', e => {
+  if (!cur) return;
+  e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  (evs.length ? evs : [e]).forEach(ev => cur.push(padPoint(ev)));
+  drawPad();
+});
+const endStroke = () => {
+  if (!cur) return;
+  cur = null;
+  signedAt = new Date();
+  update();
+};
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pad.addEventListener(t, endStroke));
+$('sig-clear').addEventListener('click', () => { strokes = []; signedAt = null; drawPad(); update(); });
+if ('ResizeObserver' in window) new ResizeObserver(sizePad).observe(pad);
+
+// ---- 身分證影本：縮小、壓浮水印，原圖不保留 ----
+async function loadImageFile(file) {
+  if ('createImageBitmap' in window) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {}
+  }
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    img.src = url;
+  });
+}
+function watermark(src, text) {
+  const max = 1400, r = Math.min(1, max / Math.max(src.width, src.height));
+  const w = Math.max(1, Math.round(src.width * r)), h = Math.max(1, Math.round(src.height * r));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(src, 0, 0, w, h);
+  // 字級讓整句浮水印在一列裡看得完整
+  const fs = Math.max(14, Math.round(Math.max(w, h) / 34)), step = fs * 3.2, diag = Math.hypot(w, h);
+  const line = Array(5).fill(text).join('　　　');
+  x.save();
+  x.translate(w / 2, h / 2);
+  x.rotate(-Math.PI / 9);
+  x.font = font(fs, 700);
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillStyle = 'rgba(200, 30, 30, 0.42)';
+  let i = 0;
+  for (let yy = -diag / 2; yy <= diag / 2; yy += step, i++) x.fillText(line, (i % 2) * fs * 3, yy);
+  x.restore();
+  return c;
+}
+const watermarkText = () => {
+  const co = MODE === 'payee' ? LINK.c.name : val('coName');
+  return `僅供${co || '發款單位'}勞務報酬申報使用 ${slash(isoDay())}`;
+};
+function showTile(side) {
+  const tile = document.querySelector(`.upload[data-side="${side}"]`);
+  tile.querySelectorAll('img, .x').forEach(el => el.remove());
+  tile.querySelector('.up-empty').hidden = !!files[side];
+  if (!files[side]) return;
+  const img = document.createElement('img');
+  img.alt = `身分證${side === 'front' ? '正面' : '反面'}（已加浮水印）`;
+  img.src = files[side].toDataURL('image/jpeg', 0.8);
+  const x = document.createElement('button');
+  x.type = 'button'; x.className = 'x'; x.textContent = '×';
+  x.setAttribute('aria-label', `移除${side === 'front' ? '正面' : '反面'}照片`);
+  x.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); files[side] = null; showTile(side); update(); });
+  tile.append(img, x);
+}
+document.querySelectorAll('.upload input[type="file"]').forEach(inp => inp.addEventListener('change', async () => {
+  const tile = inp.closest('.upload'), side = tile.dataset.side, file = inp.files[0];
+  inp.value = '';
+  if (!file) return;
+  tile.classList.add('busy');
+  try {
+    const src = await loadImageFile(file);
+    files[side] = watermark(src, watermarkText());
+    if (src.close) src.close();
+    $('id-file-hint').classList.remove('warn');
+  } catch (e) {
+    $('id-file-hint').textContent = '這張照片讀不到，請改用 JPG 或 PNG。';
+    $('id-file-hint').classList.add('warn');
+  }
+  tile.classList.remove('busy');
+  showTile(side);
+  update();
+}));
+
+// ---- 填寫連結（公司端）----
+function linkUrl(m) {
+  return `${pageUrl()}#f=${b64enc({ v: 1, c: m.co, j: m.job })}`;
+}
+const linkMessage = (m, url) => `${m.co.name} 勞務報酬單：${m.job.content}\n麻煩用手機打開下面的連結，填資料、簽名後下載 PDF，再傳回給我，謝謝！\n${url}`;
+function say(id, msg) {
+  const el = $(id);
+  el.textContent = msg;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.textContent = ''; }, 5000);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;';
+  document.body.appendChild(ta); ta.select();
+  const ok = document.execCommand('copy'); ta.remove();
+  return ok;
+}
+$('make-link').addEventListener('click', () => {
+  const m = model();
+  const miss = [['公司名稱', 'coName', m.co.name], ['勞務內容', 'content', m.job.content], ['應付總額', 'gross', m.job.gross]].filter(x => !x[2]);
+  if (miss.length) {
+    miss.forEach(x => F[x[1]].setAttribute('aria-invalid', 'true'));
+    focusMissing(miss[0][1]);
+    $('link-tip').textContent = `先填好：${miss.map(x => x[0]).join('、')}。`;
+    $('link-tip').className = 'hint warn';
+    return;
+  }
+  ['coName', 'content', 'gross'].forEach(k => F[k].setAttribute('aria-invalid', 'false'));
+  $('link-tip').textContent = '當面填寫的話，直接往下填領款人資料就可以。';
+  $('link-tip').className = 'hint';
+  $('link-url').value = linkUrl(m);
+  $('link-out').hidden = false;
+  $('make-link').hidden = true;
+  $('copy-msg').focus();
+});
+$('copy-msg').addEventListener('click', async () => {
+  const m = model();
+  say('link-status', await copyText(linkMessage(m, linkUrl(m))) ? '已複製訊息，可以貼到 LINE 了。' : '複製失敗，請手動選取連結。');
+});
+$('copy-link').addEventListener('click', async () => {
+  say('link-status', await copyText(linkUrl(model())) ? '已複製連結。' : '複製失敗，請手動選取連結。');
+});
+$('share-link').addEventListener('click', async () => {
+  const m = model();
+  try { await navigator.share({ title: `${m.co.name} 勞務報酬單`, text: linkMessage(m, '').trim(), url: linkUrl(m) }); } catch (e) {}
+});
+$('link-url').addEventListener('focus', e => e.target.select());
+
+// ---- 匯出 PDF ----
+async function exportPdf(share) {
+  const m = model(), miss = missingList(m), st = $('pdf-status');
+  if (miss.length && (MODE === 'payee' || !confirm(`還沒填：${miss.map(x => x[0]).join('、')}。\n\n仍要匯出嗎？空白的欄位可以印出來請對方手寫。`))) {
+    showMissing = true;
+    markMissing(miss);
+    focusMissing(miss[0][1]);
+    return;
+  }
+  const btns = [$('send-main'), $('send-alt')];
+  btns.forEach(b => { b.disabled = true; });
+  st.textContent = '產生中…';
+  try {
+    const file = await buildPdf(m);
+    let shared = false;
+    if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: file.name });
+        shared = true;
+      } catch (e) {
+        if (e.name === 'AbortError') { st.textContent = ''; return; }
+      }
+    }
+    if (!shared) {
+      const url = URL.createObjectURL(file), a = document.createElement('a');
+      a.href = url; a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    exported = true;
+    if (MODE === 'payee') st.textContent = shared ? `已傳出 ${file.name}。` : `已下載 ${file.name}，請傳回給 ${LINK.c.name}。`;
+    else say('pdf-status', `已產生 ${file.name}。`);
+  } catch (e) {
+    st.textContent = 'PDF 產生失敗，請換 Chrome 或 Safari 再試一次。';
+  } finally {
+    btns.forEach(b => { b.disabled = false; });
+  }
+}
+$('send-main').addEventListener('click', () => exportPdf(sharePrimary));
+$('send-alt').addEventListener('click', () => exportPdf(!sharePrimary));
+
+
+// ---- 清除 ----
+function clearPayee() {
+  PAYEE_FIELDS.forEach(k => { F[k].value = k === 'nation' ? '中華民國' : ''; });
+  F.agree.checked = false;
+  files.front = files.back = null;
+  showTile('front'); showTile('back');
+  strokes = []; signedAt = null; drawPad();
+  showMissing = false; exported = false;
+  checked.clear();
+  markMissing([]);
+  try { sessionStorage.removeItem(SESSION); } catch (e) {}
+  $('pdf-status').textContent = '';
+  if (MODE === 'payee') {
+    reached = Math.min(reached, 1);
+    update();
+    requestAnimationFrame(() => $('step-basic').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  } else update();
+}
+$('clear-payee').addEventListener('click', () => { if (confirm('清除這頁的領款人資料、身分證照片和簽名？')) clearPayee(); });
+$('clear-local').addEventListener('click', () => {
+  if (!confirm('清除這台電腦上儲存的公司資料和工作內容？')) return;
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  [...COMPANY_FIELDS, ...JOB_FIELDS].forEach(k => { if (F[k].tagName !== 'SELECT') F[k].value = ''; });
+  loadLocal();
+  update();
+});
+
+form.addEventListener('input', update);
+form.addEventListener('change', update);
+form.addEventListener('submit', e => e.preventDefault());
+F.gross.addEventListener('blur', () => { const n = amount(F.gross.value); F.gross.value = n ? fmt(n) : ''; });
+window.addEventListener('beforeunload', e => {
+  if (MODE === 'payee' && !exported && (files.front || files.back || strokes.length)) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ---- 說明表格 ----
+function buildRulesTable() {
+  const R = RULES, t = $('rules-table');
+  const rows = [
+    ['類別', '代扣所得稅', `二代健保 ${pct(R.nhiRate)}`],
+    ['50 兼職薪資', `單次達 ${fmt(R.salaryThreshold)} 元扣 5%`, `單次達 ${fmt(R.minWage)} 元`],
+    ['9A 執行業務', `單次超過 ${fmt(R.proThreshold)} 元扣 10%`, `單次達 ${fmt(R.proThreshold)} 元`],
+    ['9B 稿費、講演鐘點費', `單次超過 ${fmt(R.proThreshold)} 元扣 10%`, `單次達 ${fmt(R.proThreshold)} 元`],
+    ['92 其他所得', '不扣', '不扣'],
+    ['非居住者', `50：${fmt(R.minWage * 1.5)} 元以下 6%，超過 18%；9A：20%；9B：20%（${fmt(R.nonRes9BFree)} 元以下免扣）`, '通常不扣'],
+  ];
+  rows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    r.forEach(c => { const cell = document.createElement(i ? 'td' : 'th'); cell.textContent = c; tr.append(cell); });
+    t.append(tr);
+  });
+  const cap = document.createElement('caption');
+  cap.textContent = `${R.year - 1911} 年度（${R.year}）規定`;
+  cap.style.cssText = 'text-align:left;color:var(--ink-2);font-size:12px;padding-bottom:4px;';
+  t.prepend(cap);
+}
+
+// ---- 進入點 ----
+const setHead = (el, bold, rest) => {
+  const b = document.createElement('b');
+  b.textContent = bold;
+  el.querySelector('.ht').replaceChildren(b, rest);
+};
+function enterPayee(link) {
+  MODE = 'payee';
+  LINK = link;
+  const j = link.j;
+  document.body.classList.add('payee');
+  document.title = `勞務報酬單 · ${link.c.name}`;
+  $('top-meta').textContent = link.c.name;
+  $('intro-payee').hidden = false;
+  $('payee-company').textContent = link.c.name;
+  $('s-from').textContent = `${link.c.name} ${j.pay === 'transfer' ? '將匯給你' : '將付給你'}`;
+  $('s-net').textContent = fmt(j.gross - j.tax - j.nhi);
+  $('s-job').textContent = [j.content, j.workDate].filter(Boolean).join('・');
+  calcRows($('s-calc'), j);
+  $('s-note').textContent = `${catLabel(j)}・${payLabel(j)}。金額有問題的話，請先跟 ${link.c.name} 確認。`;
+  setHead($('send-h'), '送出。', `看一下勞報單，沒問題就傳回給 ${link.c.name}。`);
+  $('privacy-note').textContent = '你填的資料、身分證照片和簽名都只在這個瀏覽器分頁裡處理，不會上傳到任何地方，關掉分頁就會清除。';
+}
+
+$('brand-path').setAttribute('d', LOGO.d);
+F.cat.append(...Object.entries(CATS).map(([code, c]) => new Option(`${code} ${c.name}`, code)));
+buildRulesTable();
+$('blank-link').href = pageUrl();
+const link = readLink();
+if (link === 'bad') {
+  // 壞掉的連結：只顯示說明，不跑 update()，免得把空白表單存回去蓋掉公司資料
+  MODE = 'error';
+  $('link-error').hidden = false;
+  $('app').hidden = true;
+  document.querySelectorAll('[data-company]').forEach(el => { el.hidden = true; });
+} else {
+  if (link) enterPayee(link);
+  else loadLocal();
+  loadSession();
+  canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }));
+  sharePrimary = canShareFiles && matchMedia('(pointer: coarse)').matches;
+  $('send-main').textContent = sharePrimary ? '傳送 PDF' : '下載 PDF';
+  $('send-alt').textContent = sharePrimary ? '下載 PDF' : '傳送 PDF';
+  $('send-alt').hidden = !canShareFiles;
+  if (navigator.share) $('share-link').hidden = false;
+  if (MODE === 'payee') {
+    // 重新整理後 sessionStorage 可能已經有資料：直接回到第一個還沒完成的關卡
+    const list = stagesFor(LINK.j), keys = new Set(missingList(model()).map(x => x[1]));
+    const started = PAYEE_FIELDS.some(k => k !== 'nation' && val(k));
+    const first = list.findIndex(s => s.keys.some(k => keys.has(k)));
+    reached = !started ? 0 : first < 0 ? list.length - 1 : first;
+  }
+  placePreview();
+  if (mqWide.addEventListener) mqWide.addEventListener('change', placePreview);
+  sizePad();
+  update();
+  if (document.fonts) {
+    document.fonts.ready.then(render);
+    document.fonts.addEventListener?.('loadingdone', render);
+  }
+}
+
+</script>
+</body>
+</html>
