@@ -30,134 +30,90 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r: 14px;
   --pop-shadow: 0 10px 32px rgba(38,39,43,.14), 0 1px 2px rgba(38,39,43,.06);
+  --margin: clamp(16px, 4vw, 48px);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { scroll-padding-top: calc(var(--dock-h, 0px) + 8px); }
 body {
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 13px;
-  line-height: 1.5;
-  height: 100vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  font-size: 15px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
 }
+body.viewing { overflow: hidden; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--dot); outline-offset: 2px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 var(--margin); }
 
-/* ── TOP BAR ── */
-.topbar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 16px;
-  height: 60px;
-  padding: 0 20px;
+/* ── 頁首與說明 ── */
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+.home { display: block; border-radius: 4px; color: var(--ink); }
+.home svg { display: block; height: 16px; width: 59px; fill: currentColor; }
+.top-meta { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.intro { padding: 28px 0 0; max-width: 640px; }
+.intro h1 { margin: 0 0 8px; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; font-weight: 700; letter-spacing: .02em; }
+.intro p { margin: 0; color: var(--ink-2); }
+
+/* ── 版面：手機一欄；電腦上預覽在左、表單在右 ── */
+.app { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* 下方留白放在表單欄裡，左邊固定的預覽捲到底時才不會被往上推 */
+.col { display: flex; flex-direction: column; min-width: 0; padding-bottom: 64px; }
+
+/* 固定在上方的工具列：欄位搜尋、儲存狀態、備份，下面是關卡列表 */
+.dock {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 -6px;
+  padding: 14px 6px 4px;
+  background: var(--ground);
+}
+.dock-row { display: flex; align-items: center; gap: 8px; }
+.dock-btn {
   flex-shrink: 0;
-}
-.topbar-logo { display: block; height: 16px; width: 59px; fill: var(--ink); }
-.topbar-center { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.topbar-title { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
-#save-indicator {
-  min-height: 15px;
-  font-size: 11px;
-  color: var(--ink-2);
-  display: flex;
-  align-items: center;
-  opacity: 0;
-  transition: opacity .35s;
-}
-.topbar-actions { display: flex; justify-content: flex-end; }
-.btn-print {
-  display: inline-flex;
-  align-items: center;
   height: 40px;
-  padding: 0 16px 0 18px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 12px;
-  background: var(--ink);
-  color: var(--card);
-  font-size: 13px;
+  border-radius: 10px;
+  background: var(--chip);
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background .15s;
 }
-.btn-print:hover { background: #3a3b41; }
-.btn-print kbd {
-  margin-left: 10px;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgba(247,246,242,.14);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 400;
-  color: rgba(247,246,242,.7);
-}
-
-/* ── LAYOUT ── */
-.workspace { display: flex; flex: 1; min-height: 0; }
-
-/* ── LEFT PANEL ── */
-.panel {
-  width: 404px;
+.dock-btn:hover { background: #d9d8d1; }
+#save-indicator {
   flex-shrink: 0;
-  overflow-y: auto;
-  padding: 0 14px 28px 20px;
   display: flex;
-  flex-direction: column;
-  scroll-padding-top: var(--panel-head-h, 0px);
-}
-.panel-head {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  flex-shrink: 0;
-  padding-top: 2px;
-  background: var(--ground);
-}
-.panel-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--chip);
-}
-.panel-tab {
-  flex: 1;
-  height: 34px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
+  align-items: center;
+  font-size: 12px;
   color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background .15s, color .15s;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .35s;
 }
-.panel-tab:hover:not(.active) { color: var(--ink); }
-.panel-tab.active { background: var(--card); color: var(--ink); }
 
 /* 欄位搜尋 */
-.field-search { position: relative; margin-top: 10px; }
-.field-search input {
-  height: 38px;
-  min-height: 38px;
+.field-search { position: relative; flex: 1; min-width: 0; }
+.dock .field-search input {
+  height: 40px;
+  min-height: 40px;
   padding: 0 52px 0 34px;
   background: var(--card);
-  font-size: 13px;
+  font-size: 14px;
 }
 .field-search-icon {
-  position: absolute; left: 12px; top: 12px;
+  position: absolute; left: 12px; top: 13px;
   width: 14px; height: 14px;
   fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linecap: round;
   pointer-events: none;
 }
 .field-search kbd {
-  position: absolute; right: 10px; top: 10px;
+  position: absolute; right: 10px; top: 11px;
   padding: 0 6px;
   border-radius: 5px;
   background: var(--field);
@@ -183,81 +139,116 @@ button { font: inherit; color: inherit; }
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
-.field-search-result small { font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.field-search-result small { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
 .field-search-result.active { background: var(--field); }
 .field-search-result mark { background: none; color: inherit; font-weight: 700; }
-.field-search-empty { padding: 10px; font-size: 12px; color: var(--ink-2); }
+.field-search-empty { padding: 10px; font-size: 12.5px; color: var(--ink-2); }
 
-/* 區塊導覽：單行可橫向捲動，標示目前所在區塊 */
-.section-nav {
+/* 關卡列表：單行可橫向捲動，標示目前所在的關卡 */
+.stage-nav {
   display: flex;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 10px 0;
+  padding: 10px 0 6px;
 }
-.section-nav::-webkit-scrollbar { display: none; }
-.section-nav:empty { display: none; }
-.section-nav button {
+.stage-nav::-webkit-scrollbar { display: none; }
+.stage-nav button {
   flex-shrink: 0;
-  height: 28px;
-  padding: 0 11px;
+  height: 30px;
+  padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: none;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: color .15s, background .15s;
 }
-.section-nav button:hover { background: var(--chip); color: var(--ink); }
-.section-nav button.active { background: var(--ink); color: var(--card); }
+.stage-nav button:hover { background: var(--chip); color: var(--ink); }
+.stage-nav button.active { background: var(--ink); color: var(--card); }
 
-/* 面板分頁與分區：每一區一張卡 */
-#panel-text { display: none; flex-direction: column; gap: 10px; }
-.panel-page { display: none; flex-direction: column; gap: 10px; }
-#panel-edit { display: flex; }
-.panel-intro { margin: 2px 4px 0; font-size: 12px; color: var(--ink-2); }
-.panel-group-label { margin: 14px 4px 0; font-size: 15px; font-weight: 700; }
-.panel-section {
-  padding: 18px 18px 18px;
-  border-radius: var(--r);
-  background: var(--card);
+/* 關卡：大標題分黑灰兩段，內容放在卡片裡；全部打開，可以跳著填 */
+.stage { padding-top: 40px; }
+.stage-h { margin: 0 4px 16px; font-size: clamp(21px, 2.2vw, 25px); line-height: 1.35; font-weight: 700; color: var(--ink-3); }
+.stage-h b { color: var(--ink); font-weight: 700; }
+.card { padding: 20px 22px; border-radius: var(--r); background: var(--card); }
+.card + .card { margin-top: 10px; }
+.card > h3 { margin: 0 0 14px; font-size: 15px; font-weight: 700; }
+.card > .field-label-row { margin-bottom: 6px; }
+.card .btn-add { margin-top: 12px; }
+.sub-label { margin: 18px 0 8px; font-size: 13px; color: var(--ink-2); }
+
+/* 你的公司：填好之後收成一行摘要 */
+.company-sum { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 16px 16px 22px; }
+.company-sum-text { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 14px; }
+.company-sum-text b { margin-right: 8px; color: var(--ink); font-size: 15px; font-weight: 700; }
+.company-done { margin-top: 10px; }
+
+/* 按鈕 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--chip);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
 }
-.section-title {
-  margin-bottom: 12px;
-  font-size: 14px;
-  font-weight: 700;
+.btn:hover { background: #d9d8d1; }
+.btn.primary { background: var(--ink); color: var(--card); }
+.btn.primary:hover { background: #3a3b41; }
+.btn.block { width: 100%; min-height: 52px; }
+.btn.btn-sm { flex-shrink: 0; min-height: 38px; padding: 0 16px; font-size: 14px; background: var(--field); }
+.btn.btn-sm:hover { background: var(--chip); }
+.btn-export kbd {
+  margin-left: 10px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(247,246,242,.14);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(247,246,242,.7);
 }
-.panel-section .field-label-row { margin-bottom: 12px; }
-.panel-section .field-label-row .section-title { margin-bottom: 0; }
-.panel-section .btn-add { margin-top: 10px; }
+.link-btn { padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-btn:hover { color: var(--ink); }
+.status { margin: 12px 4px 0; font-size: 13px; color: var(--ink-2); }
+.status:empty, .missing:empty { display: none; }
+.missing { margin: 6px 4px 0; font-size: 13.5px; color: var(--warn); }
+.missing .link-btn { color: var(--warn); font-size: 13.5px; }
 
 /* ── FIELDS ── */
-.field-group { display: flex; flex-direction: column; gap: 10px; }
+.field-group { display: flex; flex-direction: column; gap: 12px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 label.field-label {
   display: block;
-  margin-bottom: 5px;
-  font-size: 12px;
+  margin-bottom: 6px;
+  font-size: 13px;
   color: var(--ink-2);
 }
-label.field-label small { margin-left: 4px; font-size: 11px; color: var(--ink-3); }
+label.field-label small { margin-left: 6px; font-size: 12px; color: var(--ink-3); }
 input[type="text"], input[type="number"], select, textarea {
   width: 100%;
-  min-height: 40px;
-  padding: 9px 12px;
+  min-height: 46px;
+  padding: 10px 14px;
   border: 0;
   border-radius: 10px;
   background: var(--field);
   color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.5;
   outline: none;
   transition: background-color .15s, box-shadow .15s;
 }
@@ -265,21 +256,21 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); }
 input:focus, select:focus, textarea:focus { background-color: #fff; box-shadow: inset 0 0 0 2px var(--dot); }
 textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
 select { cursor: pointer; }
-.field-help { margin-top: 8px; font-size: 11.5px; line-height: 1.55; color: var(--ink-2); }
-.wrapped-single-line { min-height: 40px; max-height: 120px; resize: none; overflow-y: auto; }
-.long-textarea { min-height: 92px; max-height: 220px; resize: none; overflow-y: auto; }
+.field-help { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+.wrapped-single-line { min-height: 46px; max-height: 132px; resize: none; overflow-y: auto; }
+.long-textarea { min-height: 120px; max-height: 320px; resize: none; overflow-y: auto; }
 .field-label-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 .field-label-row .field-label { margin-bottom: 0; }
 
-.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 13px; cursor: pointer; }
-.check input { width: 17px; height: 17px; margin-top: 1px; accent-color: var(--tint-ink); flex: none; }
-.check small { display: block; font-size: 11.5px; color: var(--ink-2); }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14.5px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--tint-ink); flex: none; }
+.check small { display: block; font-size: 12.5px; color: var(--ink-2); }
 
 /* 文字格式工具列 */
 .format-toolbar {
@@ -308,7 +299,7 @@ select { cursor: pointer; }
 }
 .format-btn:hover { color: var(--ink); background: var(--card); }
 .format-btn.format-bold { font-weight: 800; font-size: 12px; }
-.format-hint { margin-top: 6px; font-size: 11px; line-height: 1.45; color: var(--ink-3); }
+.format-hint { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
 .has-format .format-toolbar,
 .item-desc .format-toolbar { opacity: 0; transition: opacity .15s; }
 .has-format:hover .format-toolbar, .has-format:focus-within .format-toolbar,
@@ -326,12 +317,12 @@ select { cursor: pointer; }
 }
 .seg button {
   flex: 1;
-  height: 32px;
+  height: 38px;
   border: 0;
   border-radius: 8px;
   background: none;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background .15s, color .15s;
@@ -350,7 +341,7 @@ select { cursor: pointer; }
   padding: 0 12px;
   border: 0;
   border-radius: 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   box-shadow: inset 0 0 0 1px var(--hair);
@@ -380,7 +371,7 @@ select { cursor: pointer; }
   margin-bottom: -4px;
 }
 .item-card-heading { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
-.item-card-index { flex-shrink: 0; font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.item-card-index { flex-shrink: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
 .item-card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; opacity: 0; transition: opacity .15s; }
 .item-row:hover .item-card-actions,
 .item-row:focus-within .item-card-actions { opacity: 1; }
@@ -415,26 +406,26 @@ select { cursor: pointer; }
   max-height: 260px;
   resize: none;
   overflow-y: auto;
-  font-size: 12.5px;
+  font-size: 14.5px;
   color: var(--ink-2);
 }
 .item-row .item-desc textarea:focus { color: var(--ink); }
-.item-desc-mode-hint { margin-left: 6px; font-size: 11px; color: var(--ink-3); }
+.item-desc-mode-hint { margin-left: 6px; font-size: 12px; color: var(--ink-3); }
 .item-subtotal {
   padding-top: 8px;
   border-top: 1px solid var(--hair);
   text-align: right;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-2);
 }
 .btn-add {
   width: 100%;
-  height: 40px;
+  height: 46px;
   border: 0;
   border-radius: 10px;
   background: var(--field);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: background .15s;
@@ -462,18 +453,24 @@ select { cursor: pointer; }
   cursor: pointer;
 }
 
-.tax-row { display: grid; grid-template-columns: 1fr 96px; gap: 10px; align-items: center; }
-.tax-row label { font-size: 12px; color: var(--ink-2); }
+.tax-row { display: grid; grid-template-columns: 1fr 110px; gap: 10px; align-items: center; }
+.tax-row label { font-size: 13px; color: var(--ink-2); }
+.disc-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; align-items: end; }
+.items-sum { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 2px 0; border-top: 1px solid var(--hair); font-size: 13.5px; color: var(--ink-2); }
+.items-sum:empty { display: none; }
+.items-sum b { color: var(--ink); font-weight: 600; }
+.seg.seg-sm { display: inline-flex; padding: 2px; border-radius: 9px; }
+.seg.seg-sm button { flex: none; height: 28px; padding: 0 12px; border-radius: 7px; font-size: 12.5px; }
 
 /* ── CUSTOM UNIT DROPDOWN ── */
 .unit-wrap { position: relative; }
 .unit-selected {
   width: 100%;
-  min-height: 40px;
-  padding: 9px 30px 9px 12px;
+  min-height: 46px;
+  padding: 10px 30px 10px 14px;
   border-radius: 10px;
   background: var(--field);
-  font-size: 13.5px;
+  font-size: 16px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -484,8 +481,8 @@ select { cursor: pointer; }
 .unit-selected::after, .eselect-face::after, .datepicker-face::after {
   content: '';
   position: absolute;
-  right: 12px;
-  top: 20px;
+  right: 14px;
+  top: 23px;
   width: 7px;
   height: 7px;
   margin-top: -5px;
@@ -510,15 +507,15 @@ select { cursor: pointer; }
 .unit-dropdown { max-height: 220px; overflow-y: auto; }
 .unit-dropdown.open { display: block; }
 .unit-option, .eselect-opt {
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--ink);
   cursor: pointer;
 }
 .unit-option:hover, .eselect-opt:hover { background: var(--field); }
 .unit-option.active, .eselect-opt.sel { background: var(--chip); font-weight: 600; }
-.unit-custom-input { margin-top: 6px; min-height: 34px !important; padding: 6px 10px !important; font-size: 12.5px !important; }
+.unit-custom-input { margin-top: 6px; min-height: 38px !important; padding: 7px 12px !important; font-size: 14.5px !important; }
 
 /* ── ENHANCED SELECT ── */
 .eselect-wrap { position: relative; width: 100%; }
@@ -526,11 +523,11 @@ select { cursor: pointer; }
 .eselect-face {
   position: relative;
   width: 100%;
-  min-height: 40px;
-  padding: 9px 32px 9px 12px;
+  min-height: 46px;
+  padding: 10px 34px 10px 14px;
   border-radius: 10px;
   background: var(--field);
-  font-size: 13.5px;
+  font-size: 16px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -549,11 +546,11 @@ select { cursor: pointer; }
 .datepicker-face {
   position: relative;
   width: 100%;
-  min-height: 40px;
-  padding: 9px 32px 9px 12px;
+  min-height: 46px;
+  padding: 10px 34px 10px 14px;
   border-radius: 10px;
   background: var(--field);
-  font-size: 13.5px;
+  font-size: 16px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -561,7 +558,7 @@ select { cursor: pointer; }
 }
 .datepicker-wrap.open .datepicker-face { background: #fff; box-shadow: inset 0 0 0 2px var(--dot); }
 .datepicker-wrap.open .datepicker-face::after { transform: rotate(225deg); margin-top: -1px; }
-.datepicker-popup { right: auto; width: 236px; padding: 10px; }
+.datepicker-popup { right: auto; width: 260px; padding: 10px; }
 .datepicker-wrap.open .datepicker-popup { display: block; }
 .field-row > :last-child .datepicker-popup { left: auto; right: 0; }
 .dp-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -575,7 +572,7 @@ select { cursor: pointer; }
   cursor: pointer;
 }
 .dp-nav-btn:hover { background: var(--field); color: var(--ink); }
-.dp-month-label { font-size: 12.5px; font-weight: 700; }
+.dp-month-label { font-size: 13.5px; font-weight: 700; }
 .dp-weekdays, .dp-days { display: grid; grid-template-columns: repeat(7, 1fr); }
 .dp-weekdays { margin-bottom: 4px; }
 .dp-days { gap: 2px; }
@@ -626,8 +623,8 @@ select { cursor: pointer; }
 .logo-thumb svg { height: 12px; width: 44px; fill: var(--ink); }
 .logo-thumb img { max-width: 62px; max-height: 30px; object-fit: contain; display: block; }
 .logo-upload-info { flex: 1; min-width: 0; }
-.logo-upload-info strong { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.logo-upload-info span { font-size: 11.5px; color: var(--ink-2); }
+.logo-upload-info strong { display: block; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logo-upload-info span { font-size: 12.5px; color: var(--ink-2); }
 .logo-reset {
   position: relative;
   z-index: 2;
@@ -646,7 +643,8 @@ select { cursor: pointer; }
 /* ── BACKUP TAB ── */
 .md-textarea {
   width: 100%;
-  min-height: 420px;
+  flex: 1;
+  min-height: 240px;
   padding: 14px;
   font-family: var(--mono);
   font-size: 11.5px;
@@ -671,8 +669,8 @@ select { cursor: pointer; }
 .md-btn-copy:hover { background: #3a3b41; }
 .md-btn-danger { background: transparent; color: var(--warn); box-shadow: inset 0 0 0 1px rgba(176,65,46,.35); }
 .md-btn-danger:hover { background: rgba(176,65,46,.06); }
-.md-hint { margin: 0 4px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
-.md-copy-confirm { min-height: 16px; text-align: center; font-size: 12px; color: var(--tint-ink); }
+.md-hint { margin: 0 4px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.md-copy-confirm { min-height: 18px; text-align: center; font-size: 13px; color: var(--tint-ink); }
 .data-danger { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--hair); display: flex; flex-direction: column; gap: 8px; }
 
 /* ── EXPORT CHECK DIALOG ── */
@@ -729,22 +727,70 @@ select { cursor: pointer; }
 *::-webkit-scrollbar-thumb:hover { background: rgba(38,39,43,.3); }
 input[list] { cursor: pointer; }
 
-/* ── RIGHT PREVIEW ── */
-.preview-wrap {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  margin: 0 12px 12px 6px;
-  padding: 28px 24px 48px;
-  border-radius: 18px;
-  background: var(--stage);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-}
+/* ── 預覽：電腦上是左邊的大圖、跟著捲動；手機上放在最後一關。點一下可以全螢幕放大 ── */
+.pv { display: none; }
+.pv-frame { margin: 0 0 16px; }
+.pv-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 4px 10px; font-size: 13px; color: var(--ink-2); }
+.pv-tip { display: none; color: var(--ink-3); }
+.pv-tools { display: flex; align-items: center; gap: 14px; }
+.pv-scroll { margin: 0 -16px; padding: 2px 16px 24px; }
 /* 預覽依寬度縮放：外框佔縮放後的尺寸，#preview 以 transform 縮小 */
-.preview-scaler { flex-shrink: 0; }
-#preview { transform-origin: top left; }
+.preview-scaler { margin: 0 auto; }
+#preview { transform-origin: top left; cursor: zoom-in; }
+#preview.jump { cursor: pointer; }
+#preview .qt { border-radius: 8px; box-shadow: 0 0 0 1px rgba(38,39,43,.05), 0 12px 36px rgba(38,39,43,.12); }
+
+/* 正在填的那一區亮起來，其他地方蓋一層淡灰 */
+.qt-veil { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
+.qt-veil path { fill: rgba(235,234,229,.62); }
+.qt-veil.fade { animation: veil-in .22s ease-out; }
+@keyframes veil-in { from { opacity: 0; } }
+
+.viewer { position: fixed; inset: 0; z-index: 50; overflow: auto; background: rgba(235,234,229,.97); padding: 72px 16px 40px; }
+.viewer-scaler { margin: 0 auto; cursor: zoom-in; }
+.viewer.zoom .viewer-scaler { cursor: zoom-out; }
+.viewer-pages { transform-origin: top left; }
+.viewer-pages .qt { border-radius: 8px; box-shadow: 0 0 0 1px rgba(38,39,43,.05), 0 16px 48px rgba(38,39,43,.16); }
+.viewer .qt [data-edit] { cursor: inherit; outline: none !important; }
+.viewer .qt tr[data-edit]:hover > td { background: none; }
+.viewer-close { position: fixed; top: 14px; right: 16px; z-index: 51; min-height: 40px; padding: 0 18px; }
+.viewer-hint { position: fixed; top: 20px; left: 16px; z-index: 51; margin: 0; padding: 7px 14px; border-radius: 999px; background: rgba(247,246,242,.94); font-size: 13px; color: var(--ink-2); pointer-events: none; }
+
+/* ── 備份視窗 ── */
+.backup {
+  margin: auto;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  padding: 20px 22px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font);
+  box-shadow: 0 24px 64px rgba(38,39,43,.22);
+}
+.backup[open] { display: flex; flex-direction: column; gap: 10px; }
+.backup::backdrop { background: rgba(38,39,43,.32); }
+.backup-head { display: flex; align-items: center; justify-content: space-between; }
+.backup-head h2 { font-size: 18px; font-weight: 700; }
+
+@media (min-width: 1000px) {
+  .app { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: start; }
+  .pv { display: block; grid-column: 1; grid-row: 1; position: sticky; top: 16px; }
+  .col { grid-column: 2; grid-row: 1; }
+  .pv .pv-frame { display: flex; flex-direction: column; height: calc(100vh - 32px); margin: 0; }
+  .pv .pv-bar { margin-top: 14px; }
+  .pv .pv-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .pv .pv-tip { display: inline; }
+}
+@media (max-width: 440px) {
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+  .intro { padding-top: 16px; }
+  .card { padding: 18px; }
+  .stage { padding-top: 34px; }
+  .field-search kbd, .btn-export kbd { display: none; }
+  .dock .field-search input { padding-right: 12px; }
+}
 
 /* ════════════════════════════════════════════════════════════
    報價單文件：柔卡（A4 794×1123 px，CSS px = 1/96 in）
@@ -938,428 +984,455 @@ input[list] { cursor: pointer; }
 .qt tr[data-edit]:hover > td { background: rgba(38,39,43,.035); }
 
 /* ── PRINT ── */
+/* 只印報價單本身；預覽在左欄或「匯出」關卡裡都適用 */
 @media print {
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   @page { size: A4; margin: 0; }
   html, body { height: auto; overflow: visible; background: #ebeae5; }
-  .topbar, .panel, .export-check { display: none !important; }
-  .workspace { display: block; }
-  .preview-wrap { display: block; margin: 0; padding: 0; overflow: visible; border-radius: 0; background: none; }
+  header.top, .intro, .dock, .pv-bar, .viewer, dialog { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .app { display: block; padding: 0; }
+  .pv { display: block !important; position: static; }
+  .pv-frame { display: block !important; height: auto !important; margin: 0 !important; }
+  .pv-scroll { overflow: visible !important; margin: 0; padding: 0; }
+  .col > :not(#stage-export), #stage-export > :not(#pv-slot) { display: none !important; }
+  .col, #stage-export { display: block; padding: 0; }
   .preview-scaler { width: auto !important; height: auto !important; }
   #preview { display: block; transform: none !important; }
-  .qt { margin: 0; border-radius: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .qt { margin: 0; border-radius: 0 !important; box-shadow: none !important; break-after: page; page-break-after: always; }
   .qt:last-child { break-after: auto; page-break-after: auto; }
-  .qt-pagination-source { display: none !important; }
+  .qt-pagination-source, .qt-veil { display: none !important; }
   .qt [data-edit] { outline: none !important; }
 }
 </style>
 </head>
 <body>
 
-<!-- TOP BAR -->
-<div class="topbar">
-  <div class="topbar-logo-wrap">
-    <svg class="topbar-logo" viewBox="78.7 203.2 342.6 93.6" role="img" aria-label="Luxmin"><path id="topbar-logo-path"/></svg>
+<header class="top">
+  <div class="wrap">
+    <a href="/" class="home" aria-label="Luxmin Tools 首頁"><svg viewBox="78.7 203.2 342.6 93.6" aria-hidden="true"><path id="topbar-logo-path"/></svg></a>
+    <span class="top-meta">Tools · 報價單</span>
   </div>
-  <div class="topbar-center">
-    <span class="topbar-title">報價單產生器</span>
-    <span id="save-indicator" role="status"></span>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>報價單產生器</h1>
+    <p>公司資料填一次就會記住，之後每張報價只要改客戶和項目。內容自動存在這個瀏覽器，匯出前可以先看預覽。</p>
   </div>
-  <div class="topbar-actions">
-    <button class="btn-print" onclick="exportPdf()">列印 / 匯出 PDF<kbd id="print-shortcut">⌘P</kbd></button>
-  </div>
-</div>
 
-<div class="workspace">
-
-  <!-- LEFT PANEL -->
-  <div class="panel">
-
-    <!-- 固定標頭：分頁、欄位搜尋、區塊導覽 -->
-    <div class="panel-head" id="panel-head">
-      <div class="panel-tabs">
-        <button class="panel-tab active" id="tab-edit" onclick="switchTab('edit')">報價內容</button>
-        <button class="panel-tab" id="tab-settings" onclick="switchTab('settings')">範本設定</button>
-        <button class="panel-tab" id="tab-text" onclick="switchTab('text')">備份</button>
-      </div>
-      <div class="field-search">
-        <svg class="field-search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
-        <input type="text" id="field-search" placeholder="搜尋欄位" autocomplete="off" spellcheck="false"
-          role="combobox" aria-expanded="false" aria-controls="field-search-results" aria-label="搜尋欄位">
-        <kbd id="field-search-shortcut">⌘K</kbd>
-        <div class="field-search-results" id="field-search-results" role="listbox"></div>
-      </div>
-      <nav class="section-nav" id="section-nav" aria-label="區塊導覽"></nav>
-    </div>
-
-    <!-- TEXT TAB -->
-    <div id="panel-text">
-      <div class="md-hint">所有欄位內容以純文字顯示，粗體、清單與服務說明換行都會以相容格式保留。可「全選複製」存入 Notes，或「匯出 .md 檔」備份；下次貼入或匯入檔案即可還原。</div>
-      <textarea class="md-textarea" id="md-export" spellcheck="false" placeholder="切換到此頁時自動產生..."></textarea>
-      <div class="md-actions">
-        <button class="md-btn md-btn-copy" onclick="copyMd()">全選複製</button>
-        <button class="md-btn md-btn-import" onclick="importMd()">貼入匯入</button>
-      </div>
-      <div class="md-actions">
-        <button class="md-btn md-btn-import" onclick="downloadMd()">匯出 .md 檔</button>
-        <button class="md-btn md-btn-import" onclick="triggerMdUpload()">匯入 .md 檔</button>
-      </div>
-      <input type="file" id="md-file-input" accept=".md,.txt,text/markdown,text/plain" style="display:none" onchange="handleMdUpload(event)">
-      <div class="md-copy-confirm" id="md-confirm"></div>
-
-      <div class="data-danger">
-        <div class="md-hint">清除會刪除所有填寫內容與外觀設定，且無法復原。清除前建議先「匯出 .md 檔」備份。</div>
-        <button class="md-btn md-btn-danger" onclick="clearSavedState()">清除所有紀錄</button>
-      </div>
-    </div>
-
-    <!-- 報價內容：每張報價都會改的欄位 -->
-    <div id="panel-edit" class="panel-page">
-      <p class="panel-intro">點右側報價單上的內容，可直接跳到對應欄位。</p>
-
-      <section class="panel-section" data-nav="報價資訊">
-        <div class="section-title" id="sec-doc">報價資訊</div>
-        <div class="field-group">
-          <div>
-            <label class="field-label" id="lbl-project" for="qt-project">專案名稱<small>選填</small></label>
-            <input type="text" id="qt-project" oninput="markDirty('qt-project');update()" placeholder="例如：《光的形狀》互動展區">
+  <div class="app" id="app">
+    <!-- 預覽：電腦上是左邊的大圖、跟著捲動；手機上放在「匯出」這一關。點一下可以全螢幕放大 -->
+    <aside class="pv" id="pv" aria-label="預覽">
+      <div class="pv-frame" id="pv-frame">
+        <div class="pv-bar">
+          <span class="pv-info">預覽 · A4<span id="pv-pages"></span><span class="pv-tip">　點報價單上的內容可以直接跳過去改</span></span>
+          <span class="pv-tools">
+            <span class="seg seg-sm" role="group" aria-label="報價單語言">
+              <button type="button" id="btn-zh" class="on" onclick="setLang('zh')">中文</button>
+              <button type="button" id="btn-en" onclick="setLang('en')">English</button>
+            </span>
+            <button type="button" class="link-btn" id="zoom" onclick="openViewer()">放大檢視</button>
+          </span>
+        </div>
+        <div class="pv-scroll" id="pv-scroll">
+          <div class="preview-scaler" id="preview-scaler">
+            <div class="qt-pages" id="preview"></div>
           </div>
-          <div class="field-row">
+        </div>
+      </div>
+    </aside>
+
+    <div class="col" id="form">
+
+      <!-- 固定在上方：欄位搜尋、備份、關卡列表 -->
+      <div class="dock" id="dock">
+        <div class="dock-row">
+          <div class="field-search">
+            <svg class="field-search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+            <input type="text" id="field-search" placeholder="搜尋欄位" autocomplete="off" spellcheck="false"
+              role="combobox" aria-expanded="false" aria-controls="field-search-results" aria-label="搜尋欄位">
+            <kbd id="field-search-shortcut">⌘K</kbd>
+            <div class="field-search-results" id="field-search-results" role="listbox"></div>
+          </div>
+          <span id="save-indicator" role="status"></span>
+          <button type="button" class="dock-btn" onclick="openBackup()">備份</button>
+        </div>
+        <nav class="stage-nav" id="stage-nav" aria-label="填寫關卡"></nav>
+      </div>
+
+      <!-- 你的公司：設定一次、之後很少改的內容 -->
+      <section class="stage" id="stage-company" data-nav="你的公司">
+        <h2 class="stage-h"><span class="ht"><b>你的公司。</b>填一次，之後會記住。</span></h2>
+        <div class="card company-sum" id="company-sum" hidden>
+          <p class="company-sum-text"><b id="company-sum-name"></b><span id="company-sum-meta"></span></p>
+          <button type="button" class="btn btn-sm" onclick="setCompanyOpen(true, true)">編輯</button>
+        </div>
+        <div class="company-body" id="company-body">
+          <div class="card" data-zone="from">
+            <h3 id="sec-from">公司資料</h3>
+            <div class="field-group">
+              <div>
+                <label class="field-label" for="from-name">公司名稱</label>
+                <input type="text" id="from-name" oninput="markDirty('from-name');update()" placeholder="公司全名">
+              </div>
+              <div class="field-row">
+                <div>
+                  <label class="field-label" for="from-taxid">統一編號</label>
+                  <input type="text" id="from-taxid" oninput="markDirty('from-taxid');update()" placeholder="00000000" inputmode="numeric">
+                </div>
+                <div>
+                  <label class="field-label" for="from-phone">電話</label>
+                  <input type="text" id="from-phone" oninput="markDirty('from-phone');update()" placeholder="+886 900-000-000">
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="from-email">電子信箱</label>
+                <input type="text" id="from-email" oninput="markDirty('from-email');update()" placeholder="hello@yourcompany.com">
+              </div>
+              <div>
+                <label class="field-label" for="from-addr">地址</label>
+                <textarea class="wrapped-single-line" id="from-addr" rows="1" data-autogrow
+                  onkeydown="preventWrappedFieldNewline(event)"
+                  oninput="normalizeWrappedField(this);markDirty('from-addr');update()"
+                  placeholder="城市、區域、街道地址"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 id="sec-logo">Logo 與強調色</h3>
+            <div data-zone="logo">
+              <div class="logo-upload-area" id="logo-area">
+                <input type="file" accept="image/*" aria-label="上傳 Logo" onchange="handleLogoUpload(event)" onclick="event.stopPropagation()">
+                <div class="logo-thumb" id="logo-thumb-wrap"></div>
+                <div class="logo-upload-info">
+                  <strong id="logo-filename">使用預設 Logo</strong>
+                  <span>點擊上傳圖片，透明底 PNG 或 SVG 最清楚</span>
+                </div>
+                <button type="button" class="logo-reset" id="logo-reset" onclick="resetLogo();event.stopPropagation();" hidden>重設</button>
+              </div>
+              <label class="check"><input type="checkbox" id="show-logo" checked onchange="setShowLogo(this.checked)"><span>表頭顯示 Logo<small>取消的話，表頭改成顯示公司名稱</small></span></label>
+            </div>
+            <div data-zone="tint">
+              <div class="sub-label" id="sec-tint">強調色</div>
+              <div class="tint-swatches" id="tint-swatches" role="radiogroup" aria-labelledby="sec-tint"></div>
+              <div class="field-help">用在總額卡片和有效期限標籤，其餘維持灰米色。</div>
+            </div>
+          </div>
+
+          <div class="card" data-zone="format">
+            <h3>文件標題與稅率</h3>
+            <div class="field-group">
+              <div>
+                <label class="field-label" for="qt-doctitle">文件標題</label>
+                <input type="text" id="qt-doctitle" oninput="markDirty('qt-doctitle');update()" value="報價單">
+              </div>
+              <div class="tax-row">
+                <label for="tax-rate">營業稅率 (%)</label>
+                <input type="number" id="tax-rate" oninput="update()" value="5" min="0" max="100" step="0.1">
+              </div>
+              <div class="field-row">
+                <div>
+                  <label class="field-label" for="tax-decimals">稅金小數位數</label>
+                  <input type="number" id="tax-decimals" value="0" min="0" max="6" step="1" oninput="update()">
+                </div>
+                <div>
+                  <label class="field-label" for="tax-round">進位方式</label>
+                  <select id="tax-round" oninput="update()">
+                    <option value="round">四捨五入</option>
+                    <option value="ceil">無條件進位</option>
+                    <option value="floor">無條件捨去</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-zone="payment">
+            <h3 id="sec-pay">付款資訊</h3>
+            <div class="field-group">
+              <div>
+                <label class="field-label" id="sec-payterms" for="pay-terms">付款條件</label>
+                <select id="pay-terms" oninput="update()" aria-labelledby="sec-payterms">
+                  <option value="due_on_receipt">收到即付 / Due on Receipt</option>
+                  <option value="net7">Net 7（7 天內付清）</option>
+                  <option value="net14">Net 14（14 天內付清）</option>
+                  <option value="net30">Net 30（30 天內付清）</option>
+                  <option value="net60">Net 60（60 天內付清）</option>
+                  <option value="50_50">50% 訂金 + 50% 交件後</option>
+                  <option value="custom">自訂</option>
+                </select>
+              </div>
+              <div id="pay-terms-custom-wrap" style="display:none;">
+                <label class="field-label" for="pay-terms-custom">自訂內容</label>
+                <textarea class="wrapped-single-line" id="pay-terms-custom" rows="1" data-autogrow
+                  onkeydown="preventWrappedFieldNewline(event)"
+                  oninput="normalizeWrappedField(this);markDirty('pay-terms-custom');update()"
+                  placeholder="請輸入付款條件"></textarea>
+              </div>
+              <div>
+                <label class="field-label" for="bank-name">銀行</label>
+                <input type="text" id="bank-name" oninput="markDirty('bank-name');update()" placeholder="○○銀行（代碼）分行名稱">
+              </div>
+              <div>
+                <label class="field-label" for="bank-acct">帳號</label>
+                <input type="text" id="bank-acct" oninput="markDirty('bank-acct');update()" placeholder="0000-000-000000">
+              </div>
+              <div class="field-row">
+                <div>
+                  <label class="field-label" for="bank-holder">戶名</label>
+                  <input type="text" id="bank-holder" oninput="markDirty('bank-holder');update()" placeholder="公司或個人戶名">
+                </div>
+                <div>
+                  <label class="field-label" for="bank-swift">SWIFT Code</label>
+                  <input type="text" id="bank-swift" oninput="markDirty('bank-swift');update()" placeholder="XXXXXXXX">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-zone="footer">
+            <h3 id="sec-contact">頁底</h3>
+            <div class="field-group">
+              <div>
+                <label class="field-label" for="contact-line1">聯絡方式第一行</label>
+                <input type="text" id="contact-line1" oninput="markDirty('contact-line1');update()" placeholder="hello@yourcompany.com">
+              </div>
+              <div>
+                <label class="field-label" for="contact-line2">聯絡方式第二行</label>
+                <input type="text" id="contact-line2" oninput="markDirty('contact-line2');update()" value="+886 900-000-000">
+              </div>
+              <div>
+                <label class="field-label" for="contact-line3">網站（頁底右側）</label>
+                <input type="text" id="contact-line3" oninput="markDirty('contact-line3');update()" placeholder="yourwebsite.com">
+              </div>
+              <div class="has-format">
+                <div class="field-label-row">
+                  <label class="field-label" id="sec-legal" for="legal-text">法律聲明</label>
+                  <div class="format-toolbar" aria-label="法律聲明文字格式">
+                    <button type="button" class="format-btn format-bold" title="粗體" aria-label="粗體"
+                      onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','bold')">B</button>
+                    <button type="button" class="format-btn" title="項目符號" aria-label="項目符號"
+                      onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','bullet')">•</button>
+                    <button type="button" class="format-btn" title="編號清單" aria-label="編號清單"
+                      onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','number')">1.</button>
+                    <button type="button" class="format-btn" title="清除格式" aria-label="清除格式"
+                      onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','clear')">Tx</button>
+                  </div>
+                </div>
+                <textarea class="long-textarea" id="legal-text" data-autogrow oninput="autoGrowTextarea(this);markDirty('legal-text');update()" rows="3">本報價單於有效期限後自動失效。經雙方簽署後正式生效，並具法律約束力。</textarea>
+                <div class="format-hint">支援粗體與清單；未套用格式時維持原本外觀。</div>
+              </div>
+            </div>
+            <div class="field-help">頁底左側會依序列出公司名稱、統一編號、地址與聯絡方式；網站放在右側。</div>
+          </div>
+
+          <div class="card" data-zone="sign">
+            <h3 id="sec-sig">簽名欄</h3>
+            <div class="seg" role="group" aria-labelledby="sec-sig">
+              <button type="button" id="btn-sig-show" class="on" onclick="setSig(true)">顯示</button>
+              <button type="button" id="btn-sig-hide" onclick="setSig(false)">隱藏</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn block company-done" id="company-done" onclick="setCompanyOpen(false, true)">完成，收起來</button>
+        </div>
+      </section>
+
+      <section class="stage" id="stage-doc" data-nav="報價資訊" data-zone="doc">
+        <h2 class="stage-h"><span class="ht"><b>報價資訊。</b>編號、日期和有效期限。</span></h2>
+        <div class="card">
+          <div class="field-group">
+            <div data-zone="project">
+              <label class="field-label" for="qt-project">專案名稱<small>選填</small></label>
+              <input type="text" id="qt-project" oninput="markDirty('qt-project');update()" placeholder="例如：《光的形狀》互動展區">
+            </div>
+            <div class="field-row">
+              <div>
+                <label class="field-label" for="qt-no">文件編號</label>
+                <input type="text" id="qt-no" oninput="markDirty('qt-no');update()" value="QT-2026-001">
+              </div>
+              <div>
+                <label class="field-label" for="qt-currency">幣別</label>
+                <select id="qt-currency" oninput="update()" onchange="update()">
+                  <option value="NT$">新台幣 TWD　NT$</option>
+                  <option value="USD">美元 USD　$</option>
+                  <option value="HKD">港元 HKD　HK$</option>
+                  <option value="MOP">澳門幣 MOP　MOP$</option>
+                  <option value="CNY">人民幣 CNY　¥</option>
+                  <option value="KRW">韓元 KRW　₩</option>
+                  <option value="JPY">日圓 JPY　¥</option>
+                  <option value="EUR">歐元 EUR　€</option>
+                  <option value="GBP">英鎊 GBP　£</option>
+                  <option value="MYR">馬來西亞令吉 MYR　RM</option>
+                  <option value="SGD">新加坡元 SGD　S$</option>
+                  <option value="THB">泰銖 THB　฿</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div>
+                <label class="field-label">報價日期</label>
+                <div class="datepicker-wrap" id="dp-wrap-qt-date">
+                  <input type="hidden" id="qt-date" oninput="update()">
+                  <div class="datepicker-face" onclick="toggleDatepicker('qt-date')">
+                    <span id="dp-face-qt-date">選擇日期</span>
+                  </div>
+                  <div class="datepicker-popup" id="dp-popup-qt-date"></div>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">有效期限</label>
+                <div class="datepicker-wrap" id="dp-wrap-qt-valid">
+                  <input type="hidden" id="qt-valid" oninput="update()">
+                  <div class="datepicker-face" onclick="toggleDatepicker('qt-valid')">
+                    <span id="dp-face-qt-valid">選擇日期</span>
+                  </div>
+                  <div class="datepicker-popup" id="dp-popup-qt-valid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage" id="stage-client" data-nav="客戶" data-zone="client">
+        <h2 class="stage-h"><span class="ht"><b>客戶。</b>這張報價要給誰。</span></h2>
+        <div class="card">
+          <div class="field-group">
             <div>
-              <label class="field-label" id="lbl-docno">文件編號</label>
-              <input type="text" id="qt-no" oninput="markDirty('qt-no');update()" value="QT-2026-001">
+              <label class="field-label" for="to-name">公司／姓名</label>
+              <input type="text" id="to-name" oninput="markDirty('to-name');update()" placeholder="客戶公司名稱">
+            </div>
+            <div class="field-row">
+              <div>
+                <label class="field-label" for="to-contact">聯絡人</label>
+                <input type="text" id="to-contact" oninput="markDirty('to-contact');update()" placeholder="聯絡人姓名">
+              </div>
+              <div>
+                <label class="field-label" for="to-phone">電話</label>
+                <input type="text" id="to-phone" oninput="markDirty('to-phone');update()" placeholder="02-0000-0000">
+              </div>
+            </div>
+            <div class="field-row">
+              <div>
+                <label class="field-label" for="to-email">電子信箱</label>
+                <input type="text" id="to-email" oninput="markDirty('to-email');update()" placeholder="client@email.com">
+              </div>
+              <div>
+                <label class="field-label" for="to-taxid">統一編號</label>
+                <input type="text" id="to-taxid" oninput="markDirty('to-taxid');update()" placeholder="選填" inputmode="numeric">
+              </div>
             </div>
             <div>
-              <label class="field-label" id="lbl-currency">幣別</label>
-              <select id="qt-currency" oninput="update()" onchange="update()">
-                <option value="NT$">新台幣 TWD　NT$</option>
-                <option value="USD">美元 USD　$</option>
-                <option value="HKD">港元 HKD　HK$</option>
-                <option value="MOP">澳門幣 MOP　MOP$</option>
-                <option value="CNY">人民幣 CNY　¥</option>
-                <option value="KRW">韓元 KRW　₩</option>
-                <option value="JPY">日圓 JPY　¥</option>
-                <option value="EUR">歐元 EUR　€</option>
-                <option value="GBP">英鎊 GBP　£</option>
-                <option value="MYR">馬來西亞令吉 MYR　RM</option>
-                <option value="SGD">新加坡元 SGD　S$</option>
-                <option value="THB">泰銖 THB　฿</option>
+              <label class="field-label" for="to-addr">地址</label>
+              <textarea class="wrapped-single-line" id="to-addr" rows="1" data-autogrow
+                onkeydown="preventWrappedFieldNewline(event)"
+                oninput="normalizeWrappedField(this);markDirty('to-addr');update()"
+                placeholder="客戶地址"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stage" id="stage-items" data-nav="項目" data-zone="items">
+        <h2 class="stage-h"><span class="ht"><b>項目。</b>逐項列出，金額自動加總。</span></h2>
+        <div class="card">
+          <div id="items-list" class="field-group"></div>
+          <button type="button" class="btn-add" id="btn-add-item" onclick="addItem()">＋ 新增項目</button>
+          <div class="item-undo-toast" id="item-undo-toast" role="status" aria-live="polite">
+            <span id="item-undo-message">已刪除項目</span>
+            <button type="button" onclick="undoRemoveItem()">復原</button>
+          </div>
+          <div class="items-sum" id="items-sum"></div>
+        </div>
+      </section>
+
+      <section class="stage" id="stage-discount" data-nav="折扣" data-zone="discount">
+        <h2 class="stage-h"><span class="ht"><b>折扣。</b>沒有折扣就跳過。</span></h2>
+        <div class="card">
+          <div class="disc-row">
+            <div>
+              <label class="field-label" for="disc-type">折扣類型</label>
+              <select id="disc-type" oninput="update()">
+                <option value="none">無折扣</option>
+                <option value="pct">百分比 (%)</option>
+                <option value="fixed">固定金額</option>
               </select>
             </div>
-          </div>
-          <div class="field-row">
             <div>
-              <label class="field-label" id="lbl-date">報價日期</label>
-              <div class="datepicker-wrap" id="dp-wrap-qt-date">
-                <input type="hidden" id="qt-date" oninput="update()">
-                <div class="datepicker-face" onclick="toggleDatepicker('qt-date')">
-                  <span id="dp-face-qt-date">選擇日期</span>
-                </div>
-                <div class="datepicker-popup" id="dp-popup-qt-date"></div>
-              </div>
-            </div>
-            <div>
-              <label class="field-label" id="lbl-valid">有效期限</label>
-              <div class="datepicker-wrap" id="dp-wrap-qt-valid">
-                <input type="hidden" id="qt-valid" oninput="update()">
-                <div class="datepicker-face" onclick="toggleDatepicker('qt-valid')">
-                  <span id="dp-face-qt-valid">選擇日期</span>
-                </div>
-                <div class="datepicker-popup" id="dp-popup-qt-valid"></div>
-              </div>
+              <label class="field-label" for="disc-val">數值</label>
+              <input type="number" id="disc-val" value="0" min="0" oninput="markDirty('disc-val');update()">
             </div>
           </div>
         </div>
       </section>
 
-      <section class="panel-section" data-nav="客戶">
-        <div class="section-title" id="sec-to">客戶資訊</div>
-        <div class="field-group">
-          <div>
-            <label class="field-label" id="lbl-to-name">公司／姓名</label>
-            <input type="text" id="to-name" oninput="markDirty('to-name');update()" placeholder="客戶公司名稱">
-          </div>
-          <div class="field-row">
-            <div>
-              <label class="field-label" id="lbl-to-contact">聯絡人</label>
-              <input type="text" id="to-contact" oninput="markDirty('to-contact');update()" placeholder="聯絡人姓名">
-            </div>
-            <div>
-              <label class="field-label" id="lbl-to-phone">電話</label>
-              <input type="text" id="to-phone" oninput="markDirty('to-phone');update()" placeholder="02-0000-0000">
-            </div>
-          </div>
-          <div class="field-row">
-            <div>
-              <label class="field-label" id="lbl-to-email">電子信箱</label>
-              <input type="text" id="to-email" oninput="markDirty('to-email');update()" placeholder="client@email.com">
-            </div>
-            <div>
-              <label class="field-label" id="lbl-to-taxid">統一編號</label>
-              <input type="text" id="to-taxid" oninput="markDirty('to-taxid');update()" placeholder="選填" inputmode="numeric">
+      <section class="stage" id="stage-terms" data-nav="條款" data-zone="terms">
+        <h2 class="stage-h"><span class="ht"><b>條款。</b>一行一條，會自動加上圓點。</span></h2>
+        <div class="card has-format">
+          <div class="field-label-row">
+            <label class="field-label" id="sec-notes" for="notes">條款與備註</label>
+            <div class="format-toolbar" aria-label="條款文字格式">
+              <button type="button" class="format-btn format-bold" title="粗體" aria-label="粗體"
+                onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','bold')">B</button>
+              <button type="button" class="format-btn" title="項目符號" aria-label="項目符號"
+                onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','bullet')">•</button>
+              <button type="button" class="format-btn" title="編號清單" aria-label="編號清單"
+                onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','number')">1.</button>
+              <button type="button" class="format-btn" title="清除格式" aria-label="清除格式"
+                onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','clear')">Tx</button>
             </div>
           </div>
-          <div>
-            <label class="field-label" id="lbl-to-addr">地址</label>
-            <textarea class="wrapped-single-line" id="to-addr" rows="1" data-autogrow
-              onkeydown="preventWrappedFieldNewline(event)"
-              oninput="normalizeWrappedField(this);markDirty('to-addr');update()"
-              placeholder="客戶地址"></textarea>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel-section" data-nav="服務項目">
-        <div class="section-title" id="sec-items">服務項目</div>
-        <div id="items-list" class="field-group"></div>
-        <button class="btn-add" id="btn-add-item" onclick="addItem()">＋ 新增項目</button>
-        <div class="item-undo-toast" id="item-undo-toast" role="status" aria-live="polite">
-          <span id="item-undo-message">已刪除項目</span>
-          <button type="button" onclick="undoRemoveItem()">復原</button>
-        </div>
-      </section>
-
-      <section class="panel-section" data-nav="折扣">
-        <div class="section-title" id="sec-discount">折扣</div>
-        <div style="display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:end;">
-          <div>
-            <label class="field-label" id="lbl-disc-type">折扣類型</label>
-            <select id="disc-type" oninput="update()">
-              <option value="none">無折扣</option>
-              <option value="pct">百分比 (%)</option>
-              <option value="fixed">固定金額</option>
-            </select>
-          </div>
-          <div>
-            <label class="field-label" id="lbl-disc-val">數值</label>
-            <input type="number" id="disc-val" value="0" min="0" oninput="markDirty('disc-val');update()">
-          </div>
-        </div>
-      </section>
-
-      <section class="panel-section has-format" data-nav="條款">
-        <div class="field-label-row">
-          <div class="section-title" id="sec-notes">條款與備註</div>
-          <div class="format-toolbar" aria-label="條款文字格式">
-            <button type="button" class="format-btn format-bold" title="粗體" aria-label="粗體"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','bold')">B</button>
-            <button type="button" class="format-btn" title="項目符號" aria-label="項目符號"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','bullet')">•</button>
-            <button type="button" class="format-btn" title="編號清單" aria-label="編號清單"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','number')">1.</button>
-            <button type="button" class="format-btn" title="清除格式" aria-label="清除格式"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('notes','clear')">Tx</button>
-          </div>
-        </div>
-        <textarea class="long-textarea" id="notes" data-autogrow oninput="autoGrowTextarea(this);markDirty('notes');update()" placeholder="付款條件、修改次數等條款，一行一條...">· 正式委託後需支付 50% 訂金，餘款於最終交付後 7 個工作日內付清。
+          <textarea class="long-textarea" id="notes" data-autogrow oninput="autoGrowTextarea(this);markDirty('notes');update()" placeholder="付款條件、修改次數等條款，一行一條...">· 正式委託後需支付 50% 訂金，餘款於最終交付後 7 個工作日內付清。
 · 修改次數：每項目含 2 次主要修改，超出部分另計。</textarea>
-        <div class="format-hint">一行一條，報價單上會加上圓點；也可用編號清單或粗體。</div>
-      </section>
-
-    </div><!-- end panel-edit -->
-
-    <!-- 範本設定：設定一次、之後很少改的內容 -->
-    <div id="panel-settings" class="panel-page">
-      <p class="panel-intro">這裡的設定會沿用到之後的每一張報價單。</p>
-
-      <div class="panel-group-label">文件內容</div>
-
-      <section class="panel-section" data-nav="報價方">
-        <div class="section-title" id="sec-from">報價方（我方）</div>
-        <div class="field-group">
-          <div>
-            <label class="field-label" id="lbl-from-name">公司名稱</label>
-            <input type="text" id="from-name" oninput="markDirty('from-name');update()" placeholder="公司名稱 / Company Name">
-          </div>
-          <div class="field-row">
-            <div>
-              <label class="field-label" id="lbl-from-taxid">統一編號</label>
-              <input type="text" id="from-taxid" oninput="markDirty('from-taxid');update()" placeholder="00000000" inputmode="numeric">
-            </div>
-            <div>
-              <label class="field-label" id="lbl-from-phone">電話</label>
-              <input type="text" id="from-phone" oninput="markDirty('from-phone');update()" placeholder="+886 900-000-000">
-            </div>
-          </div>
-          <div>
-            <label class="field-label" id="lbl-from-email">電子信箱</label>
-            <input type="text" id="from-email" oninput="markDirty('from-email');update()" placeholder="hello@yourcompany.com">
-          </div>
-          <div>
-            <label class="field-label" id="lbl-from-addr">地址</label>
-            <textarea class="wrapped-single-line" id="from-addr" rows="1" data-autogrow
-              onkeydown="preventWrappedFieldNewline(event)"
-              oninput="normalizeWrappedField(this);markDirty('from-addr');update()"
-              placeholder="城市、區域、街道地址"></textarea>
-          </div>
+          <div class="format-hint">一行一條，報價單上會加上圓點；也可用編號清單或粗體。</div>
         </div>
       </section>
 
-      <section class="panel-section" data-nav="文件與稅率">
-        <div class="section-title">文件與稅率</div>
-        <div class="field-group">
-          <div>
-            <label class="field-label" id="lbl-doctitle">文件標題</label>
-            <input type="text" id="qt-doctitle" oninput="markDirty('qt-doctitle');update()" value="報價單">
-          </div>
-          <div class="tax-row">
-            <label id="lbl-taxrate" for="tax-rate">營業稅率 (%)</label>
-            <input type="number" id="tax-rate" oninput="update()" value="5" min="0" max="100" step="0.1">
-          </div>
-          <div class="field-row" style="align-items:end;">
-            <div>
-              <label class="field-label" id="lbl-tax-decimals">稅金小數位數</label>
-              <input type="number" id="tax-decimals" value="0" min="0" max="6" step="1" oninput="update()">
-            </div>
-            <div>
-              <label class="field-label" id="lbl-tax-round">進位方式</label>
-              <select id="tax-round" oninput="update()">
-                <option value="round">四捨五入</option>
-                <option value="ceil">無條件進位</option>
-                <option value="floor">無條件捨去</option>
-              </select>
-            </div>
-          </div>
-        </div>
+      <section class="stage" id="stage-export" data-nav="匯出">
+        <h2 class="stage-h"><span class="ht"><b>匯出。</b>確認預覽，存成 PDF。</span></h2>
+        <div id="pv-slot"></div>
+        <button type="button" class="btn primary block btn-export" onclick="exportPdf()">列印／存成 PDF<kbd id="print-shortcut">⌘P</kbd></button>
+        <p class="status" id="export-status"></p>
+        <p class="missing" id="export-missing"></p>
       </section>
 
-      <section class="panel-section" data-nav="付款條件">
-        <div class="section-title" id="sec-payterms">付款條件</div>
-        <div class="field-group">
-          <div>
-            <select id="pay-terms" oninput="update()" aria-labelledby="sec-payterms">
-              <option value="due_on_receipt">收到即付 / Due on Receipt</option>
-              <option value="net7">Net 7（7 天內付清）</option>
-              <option value="net14">Net 14（14 天內付清）</option>
-              <option value="net30">Net 30（30 天內付清）</option>
-              <option value="net60">Net 60（60 天內付清）</option>
-              <option value="50_50">50% 訂金 + 50% 交件後</option>
-              <option value="custom">自訂</option>
-            </select>
-          </div>
-          <div id="pay-terms-custom-wrap" style="display:none;">
-            <label class="field-label">自訂內容</label>
-            <textarea class="wrapped-single-line" id="pay-terms-custom" rows="1" data-autogrow
-              onkeydown="preventWrappedFieldNewline(event)"
-              oninput="normalizeWrappedField(this);markDirty('pay-terms-custom');update()"
-              placeholder="請輸入付款條件"></textarea>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel-section" data-nav="付款資訊">
-        <div class="section-title" id="sec-pay">付款資訊</div>
-        <div class="field-group">
-          <div>
-            <label class="field-label" id="lbl-bank-name">銀行</label>
-            <input type="text" id="bank-name" oninput="markDirty('bank-name');update()" placeholder="○○銀行（代碼）分行名稱">
-          </div>
-          <div>
-            <label class="field-label" id="lbl-bank-acct">帳號</label>
-            <input type="text" id="bank-acct" oninput="markDirty('bank-acct');update()" placeholder="0000-000-000000">
-          </div>
-          <div class="field-row">
-            <div>
-              <label class="field-label" id="lbl-bank-holder">戶名</label>
-              <input type="text" id="bank-holder" oninput="markDirty('bank-holder');update()" placeholder="公司或個人戶名">
-            </div>
-            <div>
-              <label class="field-label" id="lbl-bank-swift">SWIFT Code</label>
-              <input type="text" id="bank-swift" oninput="markDirty('bank-swift');update()" placeholder="XXXXXXXX">
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel-section" data-nav="頁底聯絡">
-        <div class="section-title" id="sec-contact">聯絡方式（頁底）</div>
-        <div class="field-group">
-          <div>
-            <label class="field-label" id="lbl-contact1">第一行</label>
-            <input type="text" id="contact-line1" oninput="markDirty('contact-line1');update()" placeholder="hello@yourcompany.com">
-          </div>
-          <div>
-            <label class="field-label" id="lbl-contact2">第二行</label>
-            <input type="text" id="contact-line2" oninput="markDirty('contact-line2');update()" value="+886 900-000-000">
-          </div>
-          <div>
-            <label class="field-label" id="lbl-contact3">網站（頁底右側）</label>
-            <input type="text" id="contact-line3" oninput="markDirty('contact-line3');update()" placeholder="yourwebsite.com">
-          </div>
-        </div>
-        <div class="field-help">頁底左側會依序列出公司名稱、統一編號、地址與第一、二行；網站放在右側。</div>
-      </section>
-
-      <section class="panel-section has-format" data-nav="法律聲明">
-        <div class="field-label-row">
-          <div class="section-title" id="sec-legal">法律聲明（頁底）</div>
-          <div class="format-toolbar" aria-label="法律聲明文字格式">
-            <button type="button" class="format-btn format-bold" title="粗體" aria-label="粗體"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','bold')">B</button>
-            <button type="button" class="format-btn" title="項目符號" aria-label="項目符號"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','bullet')">•</button>
-            <button type="button" class="format-btn" title="編號清單" aria-label="編號清單"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','number')">1.</button>
-            <button type="button" class="format-btn" title="清除格式" aria-label="清除格式"
-              onmousedown="event.preventDefault()" onclick="applyTextFormat('legal-text','clear')">Tx</button>
-          </div>
-        </div>
-        <textarea class="long-textarea" id="legal-text" data-autogrow oninput="autoGrowTextarea(this);markDirty('legal-text');update()" rows="3">本報價單於有效期限後自動失效。經雙方簽署後正式生效，並具法律約束力。</textarea>
-        <div class="format-hint">支援粗體與清單；未套用格式時維持原本外觀。</div>
-      </section>
-
-      <section class="panel-section" data-nav="簽名">
-        <div class="section-title" id="sec-sig">簽名欄位</div>
-        <div class="seg" role="group" aria-labelledby="sec-sig">
-          <button type="button" id="btn-sig-show" class="on" onclick="setSig(true)">顯示</button>
-          <button type="button" id="btn-sig-hide" onclick="setSig(false)">隱藏</button>
-        </div>
-      </section>
-
-      <div class="panel-group-label">外觀</div>
-
-      <section class="panel-section" data-nav="語言">
-        <div class="section-title" id="sec-lang">語言 / Language</div>
-        <div class="seg" role="group" aria-labelledby="sec-lang">
-          <button type="button" id="btn-zh" class="on" onclick="setLang('zh')">中文</button>
-          <button type="button" id="btn-en" onclick="setLang('en')">English</button>
-        </div>
-        <div class="field-help">切換後，報價單標籤、日期格式與單位會換成該語言；已填的內容不會被翻譯。</div>
-      </section>
-
-      <section class="panel-section" data-nav="強調色">
-        <div class="section-title" id="sec-tint">強調色</div>
-        <div class="tint-swatches" id="tint-swatches" role="radiogroup" aria-labelledby="sec-tint"></div>
-        <div class="field-help">用在總額卡片和有效期限標籤，其餘維持灰米色。</div>
-      </section>
-
-      <section class="panel-section" data-nav="Logo">
-        <div class="section-title" id="sec-logo">Logo</div>
-        <div class="logo-upload-area" id="logo-area">
-          <input type="file" accept="image/*" aria-label="上傳 Logo" onchange="handleLogoUpload(event)" onclick="event.stopPropagation()">
-          <div class="logo-thumb" id="logo-thumb-wrap"></div>
-          <div class="logo-upload-info">
-            <strong id="logo-filename">使用預設 Logo</strong>
-            <span>點擊上傳圖片，透明底 PNG 或 SVG 最清楚</span>
-          </div>
-          <button class="logo-reset" id="logo-reset" onclick="resetLogo();event.stopPropagation();" hidden>重設</button>
-        </div>
-        <label class="check"><input type="checkbox" id="show-logo" checked onchange="setShowLogo(this.checked)"><span>表頭顯示 Logo<small>取消的話，表頭改成顯示公司名稱</small></span></label>
-      </section>
-
-    </div><!-- end panel-settings -->
-  </div><!-- end panel -->
-
-  <!-- RIGHT PREVIEW -->
-  <div class="preview-wrap">
-    <div class="preview-scaler">
-      <div class="qt-pages" id="preview">
-        <!-- rendered by JS -->
-      </div>
     </div>
   </div>
+</main>
 
+<!-- 全螢幕檢視：點一下放大兩倍，放大的位置跟著點的地方 -->
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="報價單預覽">
+  <p class="viewer-hint" id="viewer-hint">點一下放大</p>
+  <button type="button" class="btn viewer-close" id="viewer-close" onclick="closeViewer()">關閉</button>
+  <div class="viewer-doc" id="viewer-doc"></div>
 </div>
+
+<!-- 備份：所有欄位轉成純文字，可複製、下載或匯入 -->
+<dialog class="backup" id="backup" aria-labelledby="backup-title">
+  <div class="backup-head">
+    <h2 id="backup-title">備份</h2>
+    <button type="button" class="link-btn" onclick="closeBackup()">關閉</button>
+  </div>
+  <div class="md-hint">所有欄位內容以純文字顯示，粗體、清單與服務說明換行都會以相容格式保留。可「全選複製」存入 Notes，或「匯出 .md 檔」備份；下次貼入或匯入檔案即可還原。</div>
+  <textarea class="md-textarea" id="md-export" spellcheck="false" aria-label="備份內容"></textarea>
+  <div class="md-actions">
+    <button type="button" class="md-btn md-btn-copy" onclick="copyMd()">全選複製</button>
+    <button type="button" class="md-btn md-btn-import" onclick="importMd()">貼入匯入</button>
+  </div>
+  <div class="md-actions">
+    <button type="button" class="md-btn md-btn-import" onclick="downloadMd()">匯出 .md 檔</button>
+    <button type="button" class="md-btn md-btn-import" onclick="triggerMdUpload()">匯入 .md 檔</button>
+  </div>
+  <input type="file" id="md-file-input" accept=".md,.txt,text/markdown,text/plain" style="display:none" onchange="handleMdUpload(event)">
+  <div class="md-copy-confirm" id="md-confirm" role="status"></div>
+  <div class="data-danger">
+    <div class="md-hint">清除會刪除所有填寫內容與外觀設定，且無法復原。清除前建議先「匯出 .md 檔」備份。</div>
+    <button type="button" class="md-btn md-btn-danger" onclick="clearSavedState()">清除所有紀錄</button>
+  </div>
+</dialog>
 
 <!-- 匯出前檢查：必填欄位未填時提醒 -->
 <dialog class="export-check" id="export-check">
@@ -1380,16 +1453,6 @@ const LOGO_PATH = 'M89.6,274.9L78.7,285.8L78.7,231.5L89.6,231.5L89.6,274.9ZM223.
 const DEFAULT_LOGO_SVG = `<svg viewBox="78.7 203.2 342.6 93.6" role="img" aria-label="Luxmin"><path d="${LOGO_PATH}"/></svg>`;
 document.getElementById('topbar-logo-path').setAttribute('d', LOGO_PATH);
 
-
-// ── PANEL TABS ──
-function switchTab(tab) {
-  for (const name of ['edit', 'settings', 'text']) {
-    document.getElementById('tab-' + name).classList.toggle('active', tab === name);
-    document.getElementById('panel-' + name).style.display = tab === name ? 'flex' : 'none';
-  }
-  if (tab === 'text') generateMd();
-  renderSectionNav();
-}
 
 // ── MARKDOWN EXPORT ──
 function serializeItemLines(it, index) {
@@ -1613,7 +1676,7 @@ function importMd() {
 
   renderPanel();
   update();
-  switchTab('edit');
+  setCompanyOpen(!g('from-name').value.trim());
   document.getElementById('md-confirm').textContent = '✓ 匯入完成';
   setTimeout(() => document.getElementById('md-confirm').textContent = '', 2000);
 }
@@ -1632,9 +1695,9 @@ window.addEventListener('afterprint', () => { document.title = defaultTitle; });
 
 // 匯出前檢查：這些欄位空白時先提醒，避免把空白或「[客戶名稱]」寄給客戶
 const EXPORT_REQUIRED = [
-  { id: 'to-name',   label: '報價內容 · 客戶公司／姓名' },
-  { id: 'from-name', label: '範本設定 · 報價方公司名稱' },
-  { id: 'qt-no',     label: '報價內容 · 文件編號' },
+  { id: 'to-name',   label: '客戶公司／姓名' },
+  { id: 'from-name', label: '你的公司名稱' },
+  { id: 'qt-no',     label: '文件編號' },
 ];
 let missingExportFields = [];
 
@@ -1659,16 +1722,20 @@ function goToMissingField() {
   if (field) focusEditorField(field.id, 'field-attention');
 }
 
-// 切到欄位所在的分頁，捲動、聚焦並短暫標示。
-// target 可以是欄位 id，或 "item-<index>" 代表第幾個服務項目。
-function focusEditorField(target, flashClass = 'field-locate') {
+// 找到欄位本身。target 可以是欄位 id，或 "item-<index>" 代表第幾個項目
+function resolveField(target) {
   const itemMatch = /^item-(\d+)$/.exec(target);
-  const el = itemMatch
+  return itemMatch
     ? document.querySelector(`.item-row[data-item-index="${itemMatch[1]}"]`)
     : document.getElementById('dp-wrap-' + target) || document.getElementById(target);
+}
+
+// 捲到欄位、聚焦並短暫標示；收起來的「你的公司」會先打開
+function focusEditorField(target, flashClass = 'field-locate') {
+  const el = resolveField(target);
   if (!el) return;
-  switchTab(el.closest('#panel-settings') ? 'settings' : 'edit');
-  lockSectionNav(el.closest('.panel-section'));
+  if (el.closest('#company-body') && !companyOpen) setCompanyOpen(true);
+  lockStageNav(el.closest('.stage'));
 
   // 日期與下拉選單的原生欄位是隱藏的，改用看得到的外框來捲動與標示
   const visible = el.querySelector('.datepicker-face') || el.closest('.eselect-wrap')?.querySelector('.eselect-face') || el;
@@ -1678,18 +1745,15 @@ function focusEditorField(target, flashClass = 'field-locate') {
     ? el
     : el.querySelector('input:not([type=hidden]):not([type=file]), textarea');
   if (focusable) focusable.focus({ preventScroll: true });
-  else document.activeElement?.blur(); // 日期、下拉選單沒有可輸入的欄位，避免游標留在上一個欄位
+  else {
+    document.activeElement?.blur(); // 日期、下拉選單沒有可輸入的欄位，避免游標留在上一個欄位
+    setFocusZone(zoneOf(el));
+  }
 
   visible.classList.remove(flashClass);
   void visible.offsetWidth; // 重新觸發動畫
   visible.classList.add(flashClass);
 }
-
-// 點預覽上的內容 → 跳到對應欄位（對應關係寫在預覽 HTML 的 data-edit）
-document.getElementById('preview').addEventListener('click', e => {
-  const hit = e.target.closest('[data-edit]');
-  if (hit) focusEditorField(hit.dataset.edit);
-});
 
 // ── 欄位搜尋 ──
 // keys 是除了欄位名稱以外，也能搜到它的常用說法
@@ -1705,14 +1769,14 @@ const FIELD_INDEX = [
   { id: 'to-email',      label: '客戶電子信箱',     keys: '信箱 email mail' },
   { id: 'to-taxid',      label: '客戶統一編號',     keys: '統編 統一編號 tax id' },
   { id: 'to-addr',       label: '客戶地址',         keys: '地址 address' },
-  { id: 'btn-add-item',  label: '新增服務項目',     keys: '服務項目 品項 項目 單價 數量 單位 item' },
+  { id: 'btn-add-item',  label: '新增項目',         keys: '服務項目 品項 項目 單價 數量 單位 item' },
   { id: 'disc-type',     label: '折扣',             keys: '優惠 打折 discount' },
   { id: 'notes',         label: '條款與備註',       keys: '備註 條款 說明 notes terms' },
-  { id: 'from-name',     label: '報價方公司名稱',   keys: '我方 公司 名稱' },
-  { id: 'from-taxid',    label: '報價方統一編號',   keys: '我方 統編 統一編號 tax id' },
-  { id: 'from-email',    label: '報價方電子信箱',   keys: '我方 信箱 email mail' },
-  { id: 'from-phone',    label: '報價方電話',       keys: '我方 電話 手機 phone' },
-  { id: 'from-addr',     label: '報價方地址',       keys: '我方 地址 address' },
+  { id: 'from-name',     label: '公司名稱',         keys: '我方 報價方 公司 名稱' },
+  { id: 'from-taxid',    label: '我方統一編號',     keys: '我方 報價方 統編 統一編號 tax id' },
+  { id: 'from-email',    label: '我方電子信箱',     keys: '我方 報價方 信箱 email mail' },
+  { id: 'from-phone',    label: '我方電話',         keys: '我方 報價方 電話 手機 phone' },
+  { id: 'from-addr',     label: '我方地址',         keys: '我方 報價方 地址 address' },
   { id: 'qt-doctitle',   label: '文件標題',         keys: '標題 報價單 title' },
   { id: 'tax-rate',      label: '營業稅率',         keys: '稅 稅率 營業稅 tax' },
   { id: 'tax-decimals',  label: '稅金小數位數',     keys: '稅 小數 位數' },
@@ -1725,26 +1789,39 @@ const FIELD_INDEX = [
   { id: 'contact-line1', label: '頁底聯絡方式',     keys: '頁底 聯絡 電話 信箱 email footer' },
   { id: 'contact-line3', label: '頁底網站',         keys: '網站 網址 website url' },
   { id: 'legal-text',    label: '法律聲明',         keys: '法律 聲明 條款 頁底 legal' },
-  { id: 'btn-sig-show',  label: '簽名欄位',         keys: '簽名 簽章 signature' },
-  { id: 'btn-zh',        label: '語言',             keys: '中文 英文 english language' },
+  { id: 'btn-sig-show',  label: '簽名欄',           keys: '簽名 簽章 signature' },
+  { id: 'btn-zh',        label: '報價單語言',       keys: '中文 英文 english language 語言' },
   { id: 'tint-swatches', label: '強調色',           keys: '顏色 配色 主題 外觀 綠 紫 杏 color theme tint' },
   { id: 'logo-area',     label: 'Logo',             keys: 'logo 標誌 商標' },
 ];
 
-// 欄位所在的「分頁 · 區塊」，直接從面板結構讀出，不另外維護
+// 欄位所在的「關卡 · 卡片」，直接從畫面結構讀出，不另外維護
 function fieldPath(target) {
   const el = document.getElementById(target);
-  const section = el?.closest('.panel-section');
-  const tab = el?.closest('#panel-settings') ? '範本設定' : '報價內容';
-  return section ? `${tab} · ${section.dataset.nav}` : tab;
+  const stage = el?.closest('.stage');
+  if (!stage) return '預覽';
+  const card = el.closest('.card');
+  const title = card?.querySelector(':scope > h3')?.textContent;
+  return title ? `${stage.dataset.nav} · ${title}` : stage.dataset.nav;
+}
+
+// 預覽上滑過去時顯示的「編輯「…」」
+function editLabel(target) {
+  const itemMatch = /^item-(\d+)$/.exec(target);
+  if (itemMatch) {
+    const it = items[+itemMatch[1]];
+    return (it && String(it.name || '').trim()) || `項目 ${+itemMatch[1] + 1}`;
+  }
+  const extra = { 'contact-line1': '頁底', 'disc-type': '折扣', 'btn-add-item': '項目', 'btn-sig-show': '簽名欄' };
+  return extra[target] || FIELD_INDEX.find(f => f.id === target)?.label || '欄位';
 }
 
 function searchFields(query) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  // 服務項目也能用名稱搜尋
+  // 項目也能用名稱搜尋
   const entries = FIELD_INDEX.concat(items.map((it, i) => ({
-    id: 'item-' + i, label: it.name || `項目 ${i + 1}`, keys: it.desc || '', path: '報價內容 · 服務項目',
+    id: 'item-' + i, label: it.name || `項目 ${i + 1}`, keys: it.desc || '', path: '項目',
   })));
   return entries
     .map(e => {
@@ -1834,73 +1911,94 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// ── 區塊導覽 ──
-const panelEl = document.querySelector('.panel');
-const panelHead = document.getElementById('panel-head');
-const sectionNav = document.getElementById('section-nav');
+// ── 關卡列表：點了捲到那一關，捲動時標示目前所在的關卡 ──
+const dockEl = document.getElementById('dock');
+const stageNav = document.getElementById('stage-nav');
+const stageEls = [...document.querySelectorAll('#form .stage[data-nav]')];
 
-function activePanelPage() {
-  return ['panel-edit', 'panel-settings'].map(id => document.getElementById(id))
-    .find(el => el.style.display !== 'none' && getComputedStyle(el).display !== 'none');
-}
-
-function renderSectionNav() {
-  const page = activePanelPage();
-  const sections = page ? [...page.querySelectorAll('.panel-section[data-nav]')] : [];
-  sectionNav.innerHTML = sections.map((sec, i) =>
-    `<button type="button" data-section="${i}">${esc(sec.dataset.nav)}</button>`).join('');
-  sectionNav.querySelectorAll('button').forEach((btn, i) => {
+function renderStageNav() {
+  stageNav.innerHTML = stageEls.map((st, i) =>
+    `<button type="button" data-i="${i}">${esc(st.dataset.nav)}</button>`).join('');
+  stageNav.querySelectorAll('button').forEach((btn, i) => {
     btn.addEventListener('click', () => {
-      lockSectionNav(sections[i]);
-      sections[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      lockStageNav(stageEls[i]);
+      stageEls[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
-  updateSectionNav();
+  updateStageNav();
 }
 
-// 剛跳轉（點導覽、搜尋、點預覽）時固定標示目標區塊，直到使用者自己捲動
-let sectionNavLock = null;
-function lockSectionNav(section) {
-  sectionNavLock = section;
-  updateSectionNav();
+// 剛跳轉（點關卡、搜尋、點預覽）時固定標示目標關卡，直到使用者自己捲動
+let stageNavLock = null;
+function lockStageNav(stage) {
+  stageNavLock = stage || null;
+  updateStageNav();
 }
 ['wheel', 'touchstart'].forEach(type =>
-  panelEl.addEventListener(type, () => { sectionNavLock = null; }, { passive: true }));
+  window.addEventListener(type, () => { stageNavLock = null; }, { passive: true }));
 
-// 標示目前所在的區塊：以標頭下方可視範圍的中線落在哪一區為準
-function updateSectionNav() {
-  const page = activePanelPage();
-  const buttons = [...sectionNav.querySelectorAll('button')];
-  if (!page || !buttons.length) return;
-  const sections = [...page.querySelectorAll('.panel-section[data-nav]')];
-  let current = sections.indexOf(sectionNavLock);
-  if (current < 0 && panelEl.scrollTop < 4) current = 0; // 還沒捲動時，標示第一區
+function updateStageNav() {
+  const buttons = [...stageNav.querySelectorAll('button')];
+  if (!buttons.length) return;
+  let current = stageEls.indexOf(stageNavLock);
+  // 正在填的欄位所在的關卡優先
+  const focusStage = document.activeElement?.closest?.('.stage');
+  if (current < 0 && focusStage) {
+    const r = focusStage.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < window.innerHeight) current = stageEls.indexOf(focusStage);
+  }
+  if (current < 0 && window.scrollY < 8) current = 0;
   if (current < 0) {
-    const headH = panelHead.offsetHeight;
-    const line = panelEl.getBoundingClientRect().top + headH + (panelEl.clientHeight - headH) / 2;
+    const top = dockEl.getBoundingClientRect().bottom;
+    const line = top + (window.innerHeight - top) * .4;
     current = 0;
-    sections.forEach((sec, i) => { if (sec.getBoundingClientRect().top <= line) current = i; });
+    stageEls.forEach((st, i) => { if (st.getBoundingClientRect().top <= line) current = i; });
+    // 捲到底時標示最後一關
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = stageEls.length - 1;
   }
   buttons.forEach((b, i) => b.classList.toggle('active', i === current));
-  // 讓目前的標籤保持在導覽列可見範圍內（只捲導覽列本身）
+  // 讓目前的標籤保持在列表可見範圍內（只捲列表本身）
   const btn = buttons[current];
-  if (btn.offsetLeft < sectionNav.scrollLeft) sectionNav.scrollLeft = btn.offsetLeft - 8;
-  else if (btn.offsetLeft + btn.offsetWidth > sectionNav.scrollLeft + sectionNav.clientWidth)
-    sectionNav.scrollLeft = btn.offsetLeft + btn.offsetWidth - sectionNav.clientWidth + 8;
+  if (btn.offsetLeft < stageNav.scrollLeft) stageNav.scrollLeft = btn.offsetLeft - 8;
+  else if (btn.offsetLeft + btn.offsetWidth > stageNav.scrollLeft + stageNav.clientWidth)
+    stageNav.scrollLeft = btn.offsetLeft + btn.offsetWidth - stageNav.clientWidth + 8;
 }
 
-let sectionNavFrame = 0;
-panelEl.addEventListener('scroll', () => {
-  cancelAnimationFrame(sectionNavFrame);
-  sectionNavFrame = requestAnimationFrame(updateSectionNav);
+let stageNavFrame = 0;
+window.addEventListener('scroll', () => {
+  cancelAnimationFrame(stageNavFrame);
+  stageNavFrame = requestAnimationFrame(updateStageNav);
 }, { passive: true });
 
-// 固定標頭的高度給 scroll-padding 用，跳到欄位時不會被標頭蓋住
+// 固定工具列的高度給 scroll-padding 用，跳到欄位時不會被蓋住
 new ResizeObserver(() => {
-  panelEl.style.setProperty('--panel-head-h', panelHead.offsetHeight + 8 + 'px');
-}).observe(panelHead);
+  document.documentElement.style.setProperty('--dock-h', dockEl.offsetHeight + 'px');
+}).observe(dockEl);
 
-renderSectionNav();
+// ── 你的公司：填好公司名稱後收成一行摘要 ──
+let companyOpen = true;
+function setCompanyOpen(open, fromUser = false) {
+  companyOpen = !!open || !g('from-name').value.trim();
+  g('company-body').hidden = !companyOpen;
+  g('company-sum').hidden = companyOpen;
+  syncCompanySummary();
+  if (fromUser) {
+    const st = g('stage-company');
+    if (st.getBoundingClientRect().top < 0) st.scrollIntoView({ block: 'start' });
+    if (companyOpen) g('from-name').focus({ preventScroll: true });
+  }
+}
+function syncCompanySummary() {
+  const name = g('from-name').value.trim();
+  g('company-done').hidden = !name;
+  if (companyOpen) return;
+  g('company-sum-name').textContent = name;
+  g('company-sum-meta').textContent = [
+    g('from-taxid').value.trim() && `統編 ${g('from-taxid').value.trim()}`,
+    g('from-phone').value.trim(),
+    g('from-email').value.trim(),
+  ].filter(Boolean).join(' · ');
+}
 
 // ⌘P / Ctrl+P 也走同一個檢查；按鈕上的提示依平台顯示
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
@@ -1914,22 +2012,274 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// ── PREVIEW FIT ──
-// 預覽區比 A4 窄時整體等比縮小，避免左側被裁切又捲不到
+// ============================================================
+// 預覽：電腦上放在左邊、跟著捲動，填到哪一區就亮起那一區並捲過去；
+// 手機上放在「匯出」這一關。點一下可以全螢幕放大
+// ============================================================
+const mqWide = matchMedia('(min-width: 1000px)');
+const previewRoot = document.getElementById('preview');
+const pvScroll = document.getElementById('pv-scroll');
+
+function previewPages() {
+  return [...previewRoot.querySelectorAll(':scope > .qt:not(.qt-pagination-source)')];
+}
+
+function placePreview() {
+  (mqWide.matches ? g('pv') : g('pv-slot')).append(g('pv-frame'));
+  hoverEl = null;
+  fitPreview();
+  renderSpot();
+}
+
+// 預覽比 A4 窄時整體等比縮小
 function fitPreview() {
-  const wrap = document.querySelector('.preview-wrap');
-  const scaler = document.querySelector('.preview-scaler');
-  const preview = document.getElementById('preview');
-  const cs = getComputedStyle(wrap);
-  const available = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const scale = Math.min(1, available / preview.offsetWidth);
-  preview.style.transform = scale < 1 ? `scale(${scale})` : '';
-  scaler.style.width = preview.offsetWidth * scale + 'px';
-  scaler.style.height = preview.offsetHeight * scale + 'px';
+  const scaler = document.getElementById('preview-scaler');
+  const cs = getComputedStyle(pvScroll);
+  const available = pvScroll.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  if (available <= 0) return;
+  const scale = Math.min(1, available / previewRoot.offsetWidth);
+  previewRoot.style.transform = scale < 1 ? `scale(${scale})` : '';
+  scaler.style.width = previewRoot.offsetWidth * scale + 'px';
+  scaler.style.height = previewRoot.offsetHeight * scale + 'px';
 }
 const previewResizeObserver = new ResizeObserver(fitPreview);
-previewResizeObserver.observe(document.querySelector('.preview-wrap'));
-previewResizeObserver.observe(document.getElementById('preview'));
+previewResizeObserver.observe(pvScroll);
+previewResizeObserver.observe(previewRoot);
+
+// 每一區在報價單上對應的位置（選擇器依序；第一個是捲動的目標）
+const SPOT = {
+  from:     ['.qt-from', '.qt-foot-row'],
+  logo:     ['.qt-logo'],
+  tint:     ['.qt-valid', '.qt-total'],
+  format:   ['.qt-title-row', '.qt-total'],
+  payment:  ['.qt-pay'],
+  footer:   ['.qt-legal', '.qt-foot-row'],
+  sign:     ['.qt-sign'],
+  doc:      ['.qt-head', '.qt-cont'],
+  project:  ['.qt-items .qt-chip'],
+  client:   ['.qt-to'],
+  items:    ['.qt-items'],
+  discount: ['.qt-total'],
+  terms:    ['.qt-terms'],
+};
+
+let focusZone = null, hoverEl = null, followed = null, veilShown = false;
+
+function zoneOf(el) {
+  if (!el || !el.closest) return null;
+  const row = el.closest('.item-row');
+  if (row) return 'item-' + row.dataset.itemIndex;
+  return el.closest('[data-zone]')?.dataset.zone ?? null;
+}
+
+function spotTargets(zone) {
+  if (!zone) return [];
+  const itemMatch = /^item-(\d+)$/.exec(zone);
+  const selectors = itemMatch ? [`tr[data-edit="item-${itemMatch[1]}"]`] : SPOT[zone] || [];
+  const pages = previewPages();
+  return selectors.flatMap(sel => pages.flatMap(p => [...p.querySelectorAll(sel)]));
+}
+
+function roundRectPath(x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}`
+    + `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+
+// 整頁蓋一層淡灰，亮起來的區塊挖空（evenodd）
+function drawVeil(page, lit, fade) {
+  const W = page.offsetWidth, H = page.offsetHeight;
+  const pr = page.getBoundingClientRect();
+  const k = pr.width / W || 1;
+  let d = `M0 0H${W}V${H}H0Z`;
+  lit.forEach(el => {
+    const r = el.getBoundingClientRect();
+    const card = el.classList.contains('qt-card');
+    const pad = card ? 0 : 6;
+    const radius = card ? 14 : 8;
+    d += roundRectPath((r.left - pr.left) / k - pad, (r.top - pr.top) / k - pad, r.width / k + pad * 2, r.height / k + pad * 2, radius);
+  });
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'qt-veil' + (fade ? ' fade' : ''));
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('fill-rule', 'evenodd');
+  path.setAttribute('d', d);
+  svg.appendChild(path);
+  page.appendChild(svg);
+}
+
+function renderSpot() {
+  previewRoot.querySelectorAll('.qt-veil').forEach(v => v.remove());
+  if (hoverEl && !hoverEl.isConnected) hoverEl = null;
+  const zone = mqWide.matches ? focusZone : null;   // 手機上預覽在最後一關，要看整張，不打光
+  const lit = hoverEl ? [hoverEl] : spotTargets(zone);
+  if (lit.length) {
+    previewPages().forEach(page => drawVeil(page, lit.filter(el => page.contains(el)), !veilShown));
+  }
+  veilShown = lit.length > 0;
+  if (!hoverEl && zone !== followed) {
+    followed = zone;
+    followSpot(lit);
+  }
+}
+
+// 亮起的區塊不在畫面內時，把預覽捲過去
+function followSpot(lit) {
+  if (!lit.length || !mqWide.matches || pvScroll.scrollHeight <= pvScroll.clientHeight + 4) return;
+  const s = pvScroll.getBoundingClientRect();
+  const r = lit[0].getBoundingClientRect();
+  const inView = r.top >= s.top + 4 && (r.bottom <= s.bottom - 4 || r.top <= s.top + s.height * .4);
+  if (inView) return;
+  pvScroll.scrollTo({ top: Math.max(0, pvScroll.scrollTop + r.top - s.top - 24), behavior: 'smooth' });
+}
+
+function setFocusZone(zone) {
+  if (zone !== focusZone) { focusZone = zone; renderSpot(); }
+}
+
+// 正在填哪一區：聚焦的欄位，或剛點的日期、下拉選單
+const formEl = document.getElementById('form');
+let lastFormPointer = 0;
+formEl.addEventListener('pointerdown', e => {
+  lastFormPointer = Date.now();
+  const zone = zoneOf(e.target);
+  if (zone) setFocusZone(zone);
+});
+formEl.addEventListener('focusin', e => { setFocusZone(zoneOf(e.target)); updateStageNav(); });
+formEl.addEventListener('focusout', e => {
+  if (e.relatedTarget && formEl.contains(e.relatedTarget)) return;
+  setTimeout(() => {
+    if (formEl.contains(document.activeElement) || Date.now() - lastFormPointer < 400) return;
+    setFocusZone(null);
+  }, 0);
+});
+document.addEventListener('pointerdown', e => {
+  if (!formEl.contains(e.target) && !previewRoot.contains(e.target)) setFocusZone(null);
+});
+
+// 電腦上：滑到預覽上的內容會亮起那張卡，點了直接跳到右邊對應的欄位。
+// 手機上預覽在最後一關，點了是全螢幕放大
+function hitAt(e) {
+  if (!mqWide.matches) return null;
+  const hit = e.target.closest('[data-edit]');
+  return hit && previewRoot.contains(hit) && resolveField(hit.dataset.edit) ? hit : null;
+}
+function hoverCardOf(hit) {
+  if (hit.matches('tr') || hit.closest('.qt-footer')) return hit;
+  return hit.closest('.qt-card') || hit;
+}
+previewRoot.addEventListener('mousemove', e => {
+  const hit = hitAt(e);
+  previewRoot.classList.toggle('jump', !!hit);
+  previewRoot.title = hit ? `編輯「${editLabel(hit.dataset.edit)}」` : '放大檢視';
+  const card = hit ? hoverCardOf(hit) : null;
+  if (card !== hoverEl) { hoverEl = card; renderSpot(); }
+});
+previewRoot.addEventListener('mouseleave', () => {
+  previewRoot.classList.remove('jump');
+  if (hoverEl) { hoverEl = null; renderSpot(); }
+});
+previewRoot.addEventListener('click', e => {
+  const hit = hitAt(e);
+  if (!hit) { openViewer(); return; }
+  // 預覽上已經看得到這一區了，跳過去時不要再把預覽捲走
+  followed = zoneOf(resolveField(hit.dataset.edit)) ?? followed;
+  hoverEl = null;
+  focusEditorField(hit.dataset.edit);
+});
+
+// ── 全螢幕檢視：複製目前的頁面，點一下放大兩倍、再點一下縮回 ──
+let viewerReturn = null;
+function viewerScale() {
+  const v = g('viewer');
+  return v.classList.contains('zoom')
+    ? Math.min(1800, window.innerWidth * 2.2) / 794
+    : Math.min(920, v.clientWidth - 32) / 794;
+}
+function layoutViewer() {
+  const pages = g('viewer-doc').querySelector('.viewer-pages');
+  if (!pages) return;
+  const k = viewerScale();
+  pages.style.transform = `scale(${k})`;
+  pages.parentNode.style.width = pages.offsetWidth * k + 'px';
+  pages.parentNode.style.height = pages.offsetHeight * k + 'px';
+}
+function openViewer() {
+  const pages = document.createElement('div');
+  pages.className = 'qt-pages viewer-pages';
+  ['--q-tint', '--q-tint-ink', '--q-tint-ink-2', '--q-dot'].forEach(v => {
+    const value = previewRoot.style.getPropertyValue(v);
+    if (value) pages.style.setProperty(v, value);
+  });
+  previewPages().forEach(p => {
+    const copy = p.cloneNode(true);
+    copy.querySelectorAll('.qt-veil').forEach(v => v.remove());
+    pages.appendChild(copy);
+  });
+  const scaler = document.createElement('div');
+  scaler.className = 'viewer-scaler';
+  scaler.appendChild(pages);
+  g('viewer-doc').replaceChildren(scaler);
+  viewerReturn = document.activeElement;
+  g('viewer').classList.remove('zoom');
+  g('viewer-hint').textContent = '點一下放大';
+  g('viewer').hidden = false;
+  document.body.classList.add('viewing');
+  layoutViewer();
+  g('viewer').scrollTop = 0;
+  g('viewer-close').focus();
+}
+function closeViewer() {
+  g('viewer').hidden = true;
+  g('viewer-doc').replaceChildren();
+  document.body.classList.remove('viewing');
+  if (viewerReturn && viewerReturn.focus) viewerReturn.focus({ preventScroll: true });
+}
+// 點哪裡就放大哪裡：切換後把點的那一點捲回手指底下
+g('viewer-doc').addEventListener('click', e => {
+  const v = g('viewer'), scaler = v.querySelector('.viewer-scaler');
+  if (!scaler) return;
+  const r = scaler.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  const zoom = v.classList.toggle('zoom');
+  g('viewer-hint').textContent = zoom ? '點一下縮回' : '點一下放大';
+  layoutViewer();
+  const r2 = scaler.getBoundingClientRect();
+  v.scrollLeft += r2.left + fx * r2.width - e.clientX;
+  v.scrollTop += r2.top + fy * r2.height - e.clientY;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !g('viewer').hidden) closeViewer(); });
+window.addEventListener('resize', () => { if (!g('viewer').hidden) layoutViewer(); });
+
+// ── 備份視窗 ──
+function openBackup() {
+  generateMd();
+  g('backup').showModal();
+}
+function closeBackup() {
+  g('backup').close();
+}
+
+// 匯出關卡的狀態：頁數、還沒填的必填欄位
+function renderExportStatus() {
+  const n = previewPages().length;
+  g('pv-pages').textContent = n > 1 ? ` · ${n} 頁` : '';
+  g('export-status').textContent = `共 ${n} 頁 A4。在列印視窗選「另存為 PDF」就能存檔。`;
+  const missing = EXPORT_REQUIRED.filter(f => !g(f.id).value.trim());
+  const box = g('export-missing');
+  box.replaceChildren();
+  if (!missing.length) return;
+  box.append('還沒填：');
+  missing.forEach((f, i) => {
+    if (i) box.append('、');
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'link-btn', textContent: f.label });
+    b.addEventListener('click', () => focusEditorField(f.id, 'field-attention'));
+    box.append(b);
+  });
+}
 
 // 匯出：將目前所有欄位以 Markdown 純文字下載成 .md 檔
 function downloadMd() {
@@ -2069,44 +2419,9 @@ function setSegOn(onId, offId) {
 }
 
 
+// 報價單上的文字（中文／English）；編輯畫面一律用中文
 const T = {
   zh: {
-    docSection:    '報價資訊',
-    fromSection:   '報價方（我方）',
-    toSection:     '客戶資訊',
-    itemsSection:  '服務項目',
-    contactSection:'聯絡方式（頁底）',
-    legalSection:  '法律聲明（頁底）',
-    paySection:    '付款資訊',
-    notesSection:  '條款與備註',
-    docTitleLbl:   '文件標題',
-    docNoLbl:      '文件編號',
-    projectLbl:    '專案名稱',
-    dateLbl:       '報價日期',
-    validLbl:      '有效期限',
-    currencyLbl:   '幣別',
-    fromNameLbl:   '公司名稱',
-    fromEmailLbl:  '電子信箱',
-    fromPhoneLbl:  '電話',
-    fromAddrLbl:   '地址',
-    taxIdLbl:      '統一編號',
-    toNameLbl:     '公司／姓名',
-    toContactLbl:  '聯絡人',
-    toPhoneLbl:    '電話',
-    toEmailLbl:    '電子信箱',
-    toAddrLbl:     '地址',
-    taxRateLbl:    '營業稅率 (%)',
-    bankNameLbl:   '銀行',
-    bankAcctLbl:   '帳號',
-    bankHolderLbl: '戶名',
-    addItem:       '＋ 新增項目',
-    itemNameLbl:   '項目名稱',
-    itemPriceLbl:  '單價',
-    itemQtyLbl:    '數量',
-    itemUnitLbl:   '單位',
-    itemDescLbl:   '說明（選填）',
-    itemSubtotal:  (c,n) => `小計：${c} ${n}`,
-    // 報價單上的文字
     pvSubtitle:    'Quotation',
     pvValidUntil:  (d) => `有效至 ${d}`,
     pvDate:        '日期',
@@ -2144,42 +2459,6 @@ const T = {
     sep:           '・',
   },
   en: {
-    docSection:    'Document Info',
-    fromSection:   'From (Us)',
-    toSection:     'Client Info',
-    itemsSection:  'Line Items',
-    contactSection:'Contact (Footer)',
-    legalSection:  'Legal Notice (Footer)',
-    paySection:    'Payment Info',
-    notesSection:  'Terms & Notes',
-    docTitleLbl:   'Document Title',
-    docNoLbl:      'Document No.',
-    projectLbl:    'Project',
-    dateLbl:       'Date',
-    validLbl:      'Valid Until',
-    currencyLbl:   'Currency',
-    fromNameLbl:   'Company Name',
-    fromEmailLbl:  'Email',
-    fromPhoneLbl:  'Phone',
-    fromAddrLbl:   'Address',
-    taxIdLbl:      'Tax ID',
-    toNameLbl:     'Company / Name',
-    toContactLbl:  'Contact Person',
-    toPhoneLbl:    'Phone',
-    toEmailLbl:    'Email',
-    toAddrLbl:     'Address',
-    taxRateLbl:    'Tax Rate (%)',
-    bankNameLbl:   'Bank',
-    bankAcctLbl:   'Account No.',
-    bankHolderLbl: 'Account Name',
-    addItem:       '+ Add Item',
-    itemNameLbl:   'Item Name',
-    itemPriceLbl:  'Unit Price',
-    itemQtyLbl:    'Qty',
-    itemUnitLbl:   'Unit',
-    itemDescLbl:   'Description (optional)',
-    itemSubtotal:  (c,n) => `Subtotal: ${c} ${n}`,
-    // document labels
     pvSubtitle:    '',
     pvValidUntil:  (d) => `Valid until ${d}`,
     pvDate:        'Date',
@@ -2220,53 +2499,17 @@ const T = {
 
 let currentLang = 'zh';
 
+// 預覽上方的中文／English：切換報價單的語言，匯出也跟著用這個語言
 function setLang(lang) {
   if (!T[lang]) return;
   currentLang = lang;
-  const t = T[lang];
   setSegOn(lang === 'zh' ? 'btn-zh' : 'btn-en', lang === 'zh' ? 'btn-en' : 'btn-zh');
-  // update panel section titles
-  const sectionMap = {
-    'sec-doc': t.docSection, 'sec-from': t.fromSection, 'sec-to': t.toSection,
-    'sec-items': t.itemsSection,
-    'sec-contact': t.contactSection, 'sec-legal': t.legalSection,
-    'sec-pay': t.paySection, 'sec-notes': t.notesSection
-  };
-  for (const [id, label] of Object.entries(sectionMap)) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = label;
-  }
-  // update panel field labels
-  const labelMap = {
-    'lbl-doctitle': t.docTitleLbl, 'lbl-docno': t.docNoLbl,
-    'lbl-date': t.dateLbl, 'lbl-valid': t.validLbl, 'lbl-currency': t.currencyLbl,
-    'lbl-from-name': t.fromNameLbl, 'lbl-from-email': t.fromEmailLbl,
-    'lbl-from-phone': t.fromPhoneLbl, 'lbl-from-addr': t.fromAddrLbl,
-    'lbl-from-taxid': t.taxIdLbl, 'lbl-to-taxid': t.taxIdLbl,
-    'lbl-to-name': t.toNameLbl, 'lbl-to-contact': t.toContactLbl, 'lbl-to-phone': t.toPhoneLbl,
-    'lbl-to-email': t.toEmailLbl, 'lbl-to-addr': t.toAddrLbl,
-    'lbl-taxrate': t.taxRateLbl,
-    'lbl-bank-name': t.bankNameLbl, 'lbl-bank-acct': t.bankAcctLbl,
-    'lbl-bank-holder': t.bankHolderLbl,
-    'lbl-bank-swift': 'SWIFT Code',
-    'lbl-contact1': '第一行 / Line 1', 'lbl-contact2': '第二行 / Line 2', 'lbl-contact3': '網站 / Website',
-  };
-  for (const [id, label] of Object.entries(labelMap)) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = label;
-  }
-  const projectLbl = document.getElementById('lbl-project');
-  if (projectLbl) projectLbl.innerHTML = `${t.projectLbl}<small>${lang === 'zh' ? '選填' : 'optional'}</small>`;
-  // update add item button
-  const addBtn = document.getElementById('btn-add-item');
-  if (addBtn) addBtn.textContent = t.addItem;
-  // translate units and apply defaults for non-dirty fields, then re-render
+  // 單位換成該語言、還沒改過的欄位換成該語言的預設文字，再重畫
   translateAllUnits(lang);
   applyDefaults(lang);
   syncDateFaces();
   renderPanel();
   update();
-  // re-sync enhanced select faces after lang change
   document.querySelectorAll('.eselect-wrap').forEach(wrap => {
     const sel = wrap.querySelector('select');
     const face = wrap.querySelector('.eselect-face');
@@ -2279,7 +2522,7 @@ function syncDateFaces() {
   ['qt-date', 'qt-valid'].forEach(id => {
     const face = document.getElementById('dp-face-' + id);
     const value = g(id).value;
-    if (face) face.textContent = value ? fmtDate(value) : (currentLang === 'zh' ? '選擇日期' : 'Pick a date');
+    if (face) face.textContent = value ? fmtDate(value) : '選擇日期';
   });
 }
 
@@ -2397,7 +2640,7 @@ function getPayTermsLabel(lang) {
 
 // ── ENHANCED SELECT SYSTEM ──
 function enhanceSelects() {
-  document.querySelectorAll('.panel select').forEach(sel => {
+  document.querySelectorAll('#form select').forEach(sel => {
     // skip already-enhanced ones
     if (sel.closest('.eselect-wrap')) return;
 
@@ -2770,7 +3013,7 @@ function restoreState() {
 }
 
 function clearSavedState() {
-  const msg = '⚠️ 清除後無法復原\n\n這將刪除所有填寫內容與外觀設定（語言、強調色、Logo 等）。\n\n建議先在「備份」分頁匯出 .md 檔後再繼續。\n\n確定要清除嗎？';
+  const msg = '⚠️ 清除後無法復原\n\n這將刪除所有填寫內容與外觀設定（語言、強調色、Logo 等）。\n\n建議先在「備份」匯出 .md 檔後再繼續。\n\n確定要清除嗎？';
   if (!confirm(msg)) return;
   localStorage.removeItem(LS_KEY);
   location.reload();
@@ -3035,58 +3278,56 @@ function renderFormattedText(value, allowLists = true) {
   return html;
 }
 
+// 項目卡片；單位跟著報價單的語言，其餘文字一律中文
+function itemSubtotalText(i) {
+  const code = g('qt-currency').value;
+  return `小計：${currencySymbolMap[code] || code} ${fmt(items[i].price * items[i].qty)}`;
+}
+
 function renderPanel() {
   const list = document.getElementById('items-list');
-  list.innerHTML = items.map((it, i) => `
+  const units = getUnits(currentLang);
+  list.innerHTML = items.map((it, i) => {
+    const custom = !units.find(u => u.value === it.unit);
+    return `
     <div class="item-row" data-item-index="${i}">
       <div class="item-card-head">
         <div class="item-card-heading">
-          <span class="item-card-index">${currentLang === 'zh' ? '項目' : 'Item'} ${String(i + 1).padStart(2, '0')}</span>
+          <span class="item-card-index">項目 ${String(i + 1).padStart(2, '0')}</span>
         </div>
         <div class="item-card-actions">
-          <button type="button" class="item-action" onclick="moveItem(${i},-1)" ${i === 0 ? 'disabled' : ''}
-            title="${currentLang === 'zh' ? '上移' : 'Move up'}" aria-label="${currentLang === 'zh' ? '上移項目' : 'Move item up'}">↑</button>
-          <button type="button" class="item-action" onclick="moveItem(${i},1)" ${i === items.length - 1 ? 'disabled' : ''}
-            title="${currentLang === 'zh' ? '下移' : 'Move down'}" aria-label="${currentLang === 'zh' ? '下移項目' : 'Move item down'}">↓</button>
-          <button type="button" class="item-action" onclick="duplicateItem(${i})"
-            title="${currentLang === 'zh' ? '複製' : 'Duplicate'}" aria-label="${currentLang === 'zh' ? '複製項目' : 'Duplicate item'}">⧉</button>
-          <button type="button" class="item-action danger" onclick="removeItem(${i})"
-            title="${currentLang === 'zh' ? '刪除' : 'Delete'}" aria-label="${currentLang === 'zh' ? '刪除項目' : 'Delete item'}">×</button>
+          <button type="button" class="item-action" onclick="moveItem(${i},-1)" ${i === 0 ? 'disabled' : ''} title="上移" aria-label="上移項目">↑</button>
+          <button type="button" class="item-action" onclick="moveItem(${i},1)" ${i === items.length - 1 ? 'disabled' : ''} title="下移" aria-label="下移項目">↓</button>
+          <button type="button" class="item-action" onclick="duplicateItem(${i})" title="複製" aria-label="複製項目">⧉</button>
+          <button type="button" class="item-action danger" onclick="removeItem(${i})" title="刪除" aria-label="刪除項目">×</button>
         </div>
       </div>
       <div class="item-grid">
         <div class="item-name-field">
-          <input type="text" value="${esc(it.name)}" placeholder="${T[currentLang].itemNameLbl}"
-            aria-label="${T[currentLang].itemNameLbl}"
+          <input type="text" value="${esc(it.name)}" placeholder="項目名稱" aria-label="項目名稱"
             oninput="items[${i}].name=this.value;update()">
         </div>
         <div class="item-meta-grid">
           <div>
-            <label class="field-label">${T[currentLang].itemPriceLbl}</label>
-            <input type="number" value="${it.price}" min="0" inputmode="decimal"
+            <label class="field-label" for="item-price-${i}">單價</label>
+            <input type="number" id="item-price-${i}" value="${it.price}" min="0" inputmode="decimal"
               oninput="items[${i}].price=+this.value;update()">
           </div>
           <div>
-            <label class="field-label">${T[currentLang].itemQtyLbl}</label>
-            <input type="number" value="${it.qty}" min="1" inputmode="decimal"
+            <label class="field-label" for="item-qty-${i}">數量</label>
+            <input type="number" id="item-qty-${i}" value="${it.qty}" min="1" inputmode="decimal"
               oninput="items[${i}].qty=+this.value;update()">
           </div>
           <div>
-            <label class="field-label">${T[currentLang].itemUnitLbl}</label>
+            <label class="field-label">單位</label>
             <div class="unit-wrap" id="unit-wrap-${i}">
-              <div class="unit-selected" onclick="toggleUnitDropdown(${i})">
-                ${it.unit || (currentLang==='zh'?'選擇單位':'select')}
-              </div>
+              <div class="unit-selected" onclick="toggleUnitDropdown(${i})">${esc(it.unit) || '選擇單位'}</div>
               <div class="unit-dropdown">
-                ${getUnits(currentLang).map(u =>
-                  '<div class="unit-option'+(it.unit===u.value?' active':'')+'" onclick="selectUnit('+i+',\''+u.value+'\')">'+u.label+'</div>'
-                ).join('')}
-                <div class="unit-option${!getUnits(currentLang).find(u=>u.value===it.unit)?' active':''}" onclick="selectUnit(${i},'__custom__')">
-                  ${currentLang==='zh'?'自訂…':'custom…'}
-                </div>
+                ${units.map(u => `<div class="unit-option${it.unit === u.value ? ' active' : ''}" onclick="selectUnit(${i},'${u.value}')">${u.label}</div>`).join('')}
+                <div class="unit-option${custom ? ' active' : ''}" onclick="selectUnit(${i},'__custom__')">自訂…</div>
               </div>
-              ${!getUnits(currentLang).find(u=>u.value===it.unit)?`
-              <input class="unit-custom-input" type="text" value="${esc(it.unit)}" placeholder="${currentLang==='zh'?'輸入單位':'enter unit'}"
+              ${custom ? `
+              <input class="unit-custom-input" type="text" value="${esc(it.unit)}" placeholder="輸入單位" aria-label="自訂單位"
                 oninput="items[${i}].unit=this.value;update()">` : ''}
             </div>
           </div>
@@ -3094,29 +3335,25 @@ function renderPanel() {
       </div>
       <div class="item-desc">
         <div class="field-label-row">
-          <label class="field-label" for="item-desc-${i}">${T[currentLang].itemDescLbl}<span class="item-desc-mode-hint">${currentLang === 'zh' ? '可自由換行' : 'Multiline'}</span></label>
-          <div class="format-toolbar" aria-label="${currentLang === 'zh' ? '項目說明文字格式' : 'Item description formatting'}">
-            <button type="button" class="format-btn format-bold"
-              title="${currentLang === 'zh' ? '粗體' : 'Bold'}" aria-label="${currentLang === 'zh' ? '粗體' : 'Bold'}"
+          <label class="field-label" for="item-desc-${i}">說明<span class="item-desc-mode-hint">選填，可換行</span></label>
+          <div class="format-toolbar" aria-label="項目說明文字格式">
+            <button type="button" class="format-btn format-bold" title="粗體" aria-label="粗體"
               onmousedown="event.preventDefault()" onclick="applyTextFormat('item-desc-${i}','bold')">B</button>
-            <button type="button" class="format-btn"
-              title="${currentLang === 'zh' ? '項目符號' : 'Bulleted list'}" aria-label="${currentLang === 'zh' ? '項目符號' : 'Bulleted list'}"
+            <button type="button" class="format-btn" title="項目符號" aria-label="項目符號"
               onmousedown="event.preventDefault()" onclick="applyTextFormat('item-desc-${i}','bullet')">•</button>
-            <button type="button" class="format-btn"
-              title="${currentLang === 'zh' ? '編號清單' : 'Numbered list'}" aria-label="${currentLang === 'zh' ? '編號清單' : 'Numbered list'}"
+            <button type="button" class="format-btn" title="編號清單" aria-label="編號清單"
               onmousedown="event.preventDefault()" onclick="applyTextFormat('item-desc-${i}','number')">1.</button>
-            <button type="button" class="format-btn"
-              title="${currentLang === 'zh' ? '清除格式' : 'Clear formatting'}" aria-label="${currentLang === 'zh' ? '清除格式' : 'Clear formatting'}"
+            <button type="button" class="format-btn" title="清除格式" aria-label="清除格式"
               onmousedown="event.preventDefault()" onclick="applyTextFormat('item-desc-${i}','clear')">Tx</button>
           </div>
         </div>
         <textarea id="item-desc-${i}" class="item-desc-textarea" rows="3" data-autogrow
           oninput="autoGrowTextarea(this);items[${i}].desc=this.value;update()"
-          placeholder="${T[currentLang].itemDescLbl}">${esc(it.desc)}</textarea>
+          placeholder="說明（選填）">${esc(it.desc)}</textarea>
       </div>
-      <div class="item-subtotal">${T[currentLang].itemSubtotal(currencySymbolMap[g('qt-currency').value]||g('qt-currency').value, fmt(it.price * it.qty))}</div>
-    </div>
-  `).join('');
+      <div class="item-subtotal">${itemSubtotalText(i)}</div>
+    </div>`;
+  }).join('');
   requestAnimationFrame(() => refreshAutoGrowTextareas(document));
 }
 
@@ -3420,7 +3657,7 @@ function update() {
 
   // update subtotal display in panel
   document.querySelectorAll('.item-subtotal').forEach((el, i) => {
-    if (items[i]) el.textContent = t.itemSubtotal(currency, fmt(items[i].price * items[i].qty));
+    if (items[i]) el.textContent = itemSubtotalText(i);
   });
 
   const fromName = val('from-name');
@@ -3524,12 +3761,12 @@ function update() {
     </section>
 
     <section class="qt-parties">
-      <div class="qt-card" data-edit="from-name">
+      <div class="qt-card qt-from" data-edit="from-name">
         <div class="qt-label">${t.pvFrom}</div>
         <div class="qt-party-name">${fromName ? esc(fromName) : `<span class="qt-ph">${t.pvCompanyPh}</span>`}</div>
         ${fromLines ? `<div class="qt-party-lines">${fromLines}</div>` : ''}
       </div>
-      <div class="qt-card" data-edit="to-name">
+      <div class="qt-card qt-to" data-edit="to-name">
         <div class="qt-label">${t.pvTo}</div>
         <div class="qt-party-name">${toName ? esc(toName) : `<span class="qt-ph">${t.pvClientPh}</span>`}</div>
         ${toLines ? `<div class="qt-party-lines">${toLines}</div>` : ''}
@@ -3597,6 +3834,15 @@ function update() {
     termsContLabel: t.pvTermsCont,
   });
 
+  // 項目卡片下方的合計，手機上看不到預覽時也知道金額
+  g('items-sum').innerHTML = items.length
+    ? `<span>${items.length} 項 · 小計 ${esc(currency)} ${fmt(subtotal)}</span><span>總額 <b>${esc(currency)} ${totalStr}</b></span>`
+    : '';
+
+  renderSpot();
+  renderExportStatus();
+  syncCompanySummary();
+
   // autosave
   scheduleSave();
 }
@@ -3619,8 +3865,14 @@ syncSigButtons();
 syncPayTermsCustom();
 
 renderPanel();
+companyOpen = !g('from-name').value.trim();
+g('company-body').hidden = !companyOpen;
+g('company-sum').hidden = companyOpen;
 update();
 enhanceSelects();
+renderStageNav();
+placePreview();
+if (mqWide.addEventListener) mqWide.addEventListener('change', placePreview);
 
 // Recalculate physical page breaks once web fonts have their final metrics.
 if (document.fonts && document.fonts.ready) {
@@ -3638,7 +3890,7 @@ if (_restored) {
 }
 
 // attach dirty listeners to all static fields
-document.querySelectorAll('.panel input, .panel textarea, .panel select').forEach(el => {
+document.querySelectorAll('#form input, #form textarea, #form select').forEach(el => {
   if (el.id && DEFAULTS.zh.hasOwnProperty(el.id)) {
     el.addEventListener('input', () => {
       markDirty(el.id);
