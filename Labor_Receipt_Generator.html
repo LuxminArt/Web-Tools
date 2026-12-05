@@ -194,6 +194,39 @@
   .missing { font-size: 13.5px; color: var(--warn); margin: 12px 4px 0; }
   .missing:empty { display: none; }
 
+  /* 收回來的勞報單：拖進 PDF、核對、整理成表格 */
+  .collect { padding: 8px 0 0; }
+  .drop {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-height: 132px; padding: 20px; border-radius: 12px; background: var(--field); text-align: center; cursor: pointer; transition: background .2s, box-shadow .2s;
+  }
+  .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .drop:hover { background: #e5e4de; }
+  .drop.over { background: #e5e4de; box-shadow: inset 0 0 0 2px var(--dot); }
+  .drop:focus-within { box-shadow: inset 0 0 0 2px var(--dot); }
+  .drop-t { font-weight: 600; }
+  .drop-s { font-size: 12.5px; color: var(--ink-2); max-width: 46ch; }
+  .collect-out { margin-top: 18px; }
+  .collect-sum { margin: 0 2px 10px; font-size: 13.5px; color: var(--ink-2); }
+  .collect-sum b { color: var(--ink); font-weight: 600; }
+  .collect-bad { margin: 0 2px 12px; font-size: 13px; color: var(--warn); }
+  .collect-bad:empty { display: none; }
+  .tbl-wrap { overflow-x: auto; margin: 0 -22px; padding: 0 22px; }
+  .collect-tbl { width: 100%; min-width: 960px; border-collapse: collapse; font-size: 13.5px; }
+  .collect-tbl .job { min-width: 220px; }
+  .collect-tbl .who { white-space: nowrap; }
+  .collect-tbl th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 8px 14px 8px 0; border-bottom: 1px solid var(--hair-2); white-space: nowrap; }
+  .collect-tbl td { padding: 12px 14px 4px 0; vertical-align: top; }
+  .collect-tbl .num { text-align: right; white-space: nowrap; }
+  .collect-tbl td small { display: block; margin-top: 1px; font-size: 12px; color: var(--ink-3); }
+  .collect-tbl tr.note td { padding: 2px 14px 12px 0; border-bottom: 1px solid var(--hair); font-size: 12.5px; color: var(--ink-2); }
+  .collect-tbl tr.note .bad { color: var(--warn); }
+  .collect-tbl tfoot td { padding-top: 12px; font-weight: 600; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: var(--chip); color: var(--ink); }
+  .chip.ok { background: var(--tint); color: var(--tint-ink); }
+  .chip.ok::before { content: ""; width: 5px; height: 5px; border-radius: 3px; background: var(--dot); }
+  .chip.bad { background: #f0dcd6; color: var(--warn); }
+
   /* 說明 */
   .help { padding: 40px 0 8px; }
   .help h2 { font-size: 22px; font-weight: 700; margin: 0 4px 14px; }
@@ -425,6 +458,26 @@
     <img id="viewer-img" alt="勞務報酬單預覽">
   </div>
 
+  <section class="collect" id="collect" data-company aria-labelledby="collect-h">
+    <h2 class="stage-h" id="collect-h"><span class="ht"><b>收回來的勞報單。</b>把對方傳回的 PDF 拖進來，自動核對、整理成表格。</span></h2>
+    <div class="card">
+      <label class="drop" id="drop">
+        <input type="file" id="collect-input" accept="application/pdf,.pdf" multiple>
+        <span class="drop-t">選擇 PDF，或拖進這裡</span>
+        <span class="drop-s">可以一次放很多份。檔案只在這個頁面讀取，不會上傳，重新整理就清空。</span>
+      </label>
+      <div class="collect-out" id="collect-out" hidden>
+        <p class="collect-bad" id="collect-bad" role="alert"></p>
+        <p class="collect-sum" id="collect-sum" role="status"></p>
+        <div class="tbl-wrap"><table class="collect-tbl" id="collect-tbl"></table></div>
+        <div class="btns">
+          <button type="button" class="btn primary" id="collect-csv">下載表格（Excel 可開）</button>
+          <button type="button" class="link-btn" id="collect-clear">清空</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="help" data-company>
     <h2>怎麼用</h2>
     <div class="card">
@@ -435,7 +488,7 @@
           <li>填 <b>這次的工作</b> 和 <b>應付總額</b>，代扣所得稅和二代健保會依所得類別自動算好。</li>
           <li>按 <b>產生填寫連結 → 複製訊息</b>，貼到 LINE 或 Email 傳給對方。</li>
           <li>對方用手機打開連結，先看到實付金額，再依序填資料、拍身分證、簽名，最後按 <b>傳送 PDF</b> 或 <b>下載 PDF</b> 傳回給你。</li>
-          <li>收到後核對金額和證號，存進公司的勞報單資料夾。</li>
+          <li>收到後把 PDF 拖進 <b>收回來的勞報單</b>，會自動核對金額、證號和簽名，再 <b>下載表格</b> 給記帳士。PDF 本身存進公司的勞報單資料夾。</li>
         </ol>
       </details>
       <details>
@@ -462,7 +515,8 @@
       </details>
       <details>
         <summary>PDF 裡附的資料</summary>
-        <p>每份 PDF 都附了一份文字資料（JSON 附件，不含身分證照片和簽名），內容是單據上的欄位。之後要彙整年度扣繳憑單時可以直接讀，不用另外匯出。用 Adobe Acrobat 打開，可以在附件面板看到。</p>
+        <p>每份 PDF 都附了一份文字資料（JSON 附件，不含身分證照片和簽名），內容是單據上的欄位。<b>收回來的勞報單</b> 就是讀這份資料來核對和整理表格；用 Adobe Acrobat 打開，也可以在附件面板看到。</p>
+        <p>核對金額時，會比對這台電腦上的發出紀錄：每次產生、複製或分享連結，以及在這頁匯出 PDF，都會記下工作內容和金額（不含個資）。對方改了連結裡的金額，就會被標出來。換一台電腦或清除資料後就沒有紀錄，要自己核對。</p>
       </details>
     </div>
   </section>
@@ -1104,7 +1158,7 @@ function receiptData(m, now) {
     rulesYear: RULES.year,
     company: { name: m.co.name, taxId: m.co.taxId, contact: m.co.contact },
     job: { content: m.job.content, workDate: m.job.workDate, docDate: m.job.docDate, category: m.job.cat, categoryName: CATS[m.job.cat].name,
-      resident: m.job.res !== 'N', gross: m.job.gross, tax: m.job.tax, nhi: m.job.nhi, net: m.net, payment: m.job.pay },
+      resident: m.job.res !== 'N', gross: m.job.gross, tax: m.job.tax, nhi: m.job.nhi, net: m.net, payment: m.job.pay, needId: m.job.needId },
     payee: m.payee,
     attachments: { idFront: !!files.front, idBack: !!files.back, signature: hasSignature() },
   };
@@ -1544,6 +1598,18 @@ document.querySelectorAll('.upload input[type="file"]').forEach(inp => inp.addEv
 }));
 
 // ---- 填寫連結（公司端）----
+// ---- 發出紀錄：記下傳出去的連結內容（沒有個資），收回 PDF 時拿來比對金額有沒有被改 ----
+const ISSUED = `${STORE}-issued`;
+function loadIssued() {
+  try { const a = JSON.parse(localStorage.getItem(ISSUED) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+const issuedKey = (c, j) => JSON.stringify([c.name, c.taxId, j.content, j.workDate, j.docDate, j.cat, j.res, j.gross, j.tax, j.nhi, j.pay]);
+function recordIssued(m) {
+  const key = issuedKey(m.co, m.job);
+  const list = [{ key, at: new Date().toISOString(), content: m.job.content, gross: m.job.gross, tax: m.job.tax, nhi: m.job.nhi },
+    ...loadIssued().filter(x => x && x.key !== key)].slice(0, 300);
+  try { localStorage.setItem(ISSUED, JSON.stringify(list)); } catch (e) {}
+}
 function linkUrl(m) {
   return `${pageUrl()}#f=${b64enc({ v: 1, c: m.co, j: m.job })}`;
 }
@@ -1578,20 +1644,25 @@ $('make-link').addEventListener('click', () => {
   $('link-url').value = linkUrl(m);
   $('link-out').hidden = false;
   $('make-link').hidden = true;
+  recordIssued(m);
   $('copy-msg').focus();
 });
 $('copy-msg').addEventListener('click', async () => {
   const m = model();
+  recordIssued(m);
   say('link-status', await copyText(linkMessage(m, linkUrl(m))) ? '已複製訊息，可以貼到 LINE 了。' : '複製失敗，請手動選取連結。');
 });
 $('copy-link').addEventListener('click', async () => {
+  recordIssued(model());
   say('link-status', await copyText(linkUrl(model())) ? '已複製連結。' : '複製失敗，請手動選取連結。');
 });
 $('share-link').addEventListener('click', async () => {
   const m = model();
+  recordIssued(m);
   try { await navigator.share({ title: `${m.co.name} 勞務報酬單`, text: linkMessage(m, '').trim(), url: linkUrl(m) }); } catch (e) {}
 });
 $('link-url').addEventListener('focus', e => e.target.select());
+$('link-url').addEventListener('copy', () => recordIssued(model()));
 
 // ---- 匯出 PDF ----
 async function exportPdf(share) {
@@ -1623,6 +1694,7 @@ async function exportPdf(share) {
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
     exported = true;
+    if (MODE === 'company') recordIssued(m);
     if (MODE === 'payee') st.textContent = shared ? `已傳出 ${file.name}。` : `已下載 ${file.name}，請傳回給 ${LINK.c.name}。`;
     else say('pdf-status', `已產生 ${file.name}。`);
   } catch (e) {
@@ -1633,6 +1705,262 @@ async function exportPdf(share) {
 }
 $('send-main').addEventListener('click', () => exportPdf(sharePrimary));
 $('send-alt').addEventListener('click', () => exportPdf(!sharePrimary));
+
+// ============================================================
+// 收回來的勞報單：讀 PDF 裡附的 receipt-data.json，核對後整理成表格。
+// PDF 是對方傳來的，裡面的資料一律當成不可信：只取需要的欄位、限制長度、只用 textContent 顯示
+// ============================================================
+const collected = [];
+async function inflate(bytes) {
+  const ds = new DecompressionStream('deflate');
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer());
+}
+// 找出 PDF 裡的 EmbeddedFile 串流。自己產生的是未壓縮的；被其他 App 重新存過的可能是 FlateDecode
+async function readEmbedded(buf) {
+  const txt = new TextDecoder('windows-1252').decode(buf);   // 一個位元組對一個字，位置才對得上
+  const re = /\/Type\s*\/EmbeddedFile\b/g;
+  let hit;
+  while ((hit = re.exec(txt))) {
+    const head = txt.lastIndexOf(' obj', hit.index), st = txt.indexOf('stream', hit.index);
+    if (head < 0 || st < 0) continue;
+    const dict = txt.slice(head, st);
+    let a = st + 6;
+    if (txt[a] === '\r') a++;
+    if (txt[a] === '\n') a++;
+    let b = -1;
+    const len = /\/Length\s+(\d+)\b(?!\s+\d+\s+R)/.exec(dict);   // 直接寫數字的長度；間接參照就改找 endstream
+    if (len && /^\s*endstream/.test(txt.slice(a + +len[1], a + +len[1] + 16))) b = a + +len[1];
+    else {
+      b = txt.indexOf('endstream', a);
+      if (b < 0) continue;
+      if (txt[b - 1] === '\n') b--;
+      if (txt[b - 1] === '\r') b--;
+    }
+    try {
+      let bytes = buf.subarray(a, b);
+      if (/\/FlateDecode/.test(dict)) bytes = await inflate(bytes);
+      const o = JSON.parse(new TextDecoder().decode(bytes));
+      if (o && o.schema === 'luxmin-labor-receipt/1') return o;
+    } catch (e) {}
+  }
+  return null;
+}
+function cleanReceipt(o) {
+  const S = (x, n = 300) => typeof x === 'string' ? x.slice(0, n).trim() : '';
+  const N = x => Number.isFinite(x) ? Math.round(x) : 0;
+  const c = o.company || {}, j = o.job || {}, p = o.payee || {}, a = o.attachments || {};
+  const payee = Object.fromEntries(PAYEE_FIELDS.map(k => [k, S(p[k], 200)]));
+  payee.idNo = payee.idNo.toUpperCase();
+  return {
+    exportedAt: S(o.exportedAt, 40), signedAt: S(o.signedAt, 40), rulesYear: N(o.rulesYear),
+    company: { name: S(c.name, 80), taxId: S(c.taxId, 20), contact: S(c.contact, 80) },
+    job: {
+      content: S(j.content), workDate: S(j.workDate, 40), docDate: S(j.docDate, 10), cat: S(j.category, 4),
+      res: j.resident === false ? 'N' : 'R', gross: N(j.gross), tax: N(j.tax), nhi: N(j.nhi), net: N(j.net),
+      pay: j.payment === 'transfer' ? 'transfer' : 'cash', needId: j.needId !== false,
+    },
+    payee,
+    att: { front: a.idFront === true, back: a.idBack === true, sig: a.signature === true },
+  };
+}
+// 逐份核對。bad 是一定要處理的，其餘是請確認一下
+function review(r, i, all, issued) {
+  const { job: j, payee: p, att } = r.d, out = [];
+  const bad = t => out.push({ bad: true, t }), warn = t => out.push({ bad: false, t });
+  const matched = issued.some(x => x.key === issuedKey(r.d.company, j));
+  if (!matched) {
+    const same = issued.find(x => x.content === j.content);
+    if (same && (same.gross !== j.gross || same.tax !== j.tax || same.nhi !== j.nhi)) {
+      bad(`金額和你發出的連結不同：發出時應付 ${fmt(same.gross)}、扣稅 ${fmt(same.tax)}、健保 ${fmt(same.nhi)}`);
+    } else if (same) {
+      warn('日期、類別或公司資料和你發出的連結不同');
+    } else {
+      warn('這台電腦沒有這份的發出紀錄，金額請自己核對');
+    }
+  }
+  if (j.gross - j.tax - j.nhi !== j.net) bad('實付金額和「應付減扣繳」對不起來');
+  if (!CATS[j.cat]) bad('所得類別不明');
+  else if (!matched && r.d.rulesYear === RULES.year) {
+    const a = calc(j.cat, j.res, j.gross);
+    if (a.tax !== j.tax || a.nhi !== j.nhi) warn(`扣繳和自動計算不同（自動算是扣稅 ${fmt(a.tax)}、健保 ${fmt(a.nhi)}），手動調整過的話可以忽略`);
+  }
+  const need = [['姓名', 'name'], ['身分證字號', 'idNo'], ['戶籍地址', 'address']];
+  if (j.pay === 'transfer') need.push(['銀行', 'bank'], ['帳號', 'account'], ['戶名', 'holder']);
+  const miss = need.filter(([, k]) => !p[k]).map(([l]) => l);
+  if (miss.length) bad(`缺：${miss.join('、')}`);
+  if (p.idNo && checkTwId(p.idNo) === false) bad('身分證字號檢查碼不對');
+  if (!att.sig) bad('沒有簽名');
+  if (j.needId && !(att.front && att.back)) warn('沒附身分證影本');
+  if (j.pay === 'transfer' && p.holder && p.name && p.holder !== p.name) warn('戶名和姓名不同');
+  const dupKey = x => [x.d.payee.idNo, x.d.job.content, x.d.job.gross, x.d.job.docDate].join('|');
+  const first = all.findIndex(x => dupKey(x) === dupKey(r));
+  if (first < i) warn(`和第 ${first + 1} 份重複`);
+  r.issues = out;
+  r.level = out.some(x => x.bad) ? 'bad' : out.length ? 'warn' : 'ok';
+}
+const LEVEL = { ok: '已核對', warn: '請確認', bad: '要處理' };
+const maskId = s => s.length >= 8 ? `${s.slice(0, 3)}****${s.slice(-3)}` : s;
+const whenSigned = s => { const d = new Date(s); return s && !isNaN(d) ? stamp(d) : '未簽'; };
+function cell(tr, text, cls, sub) {
+  const td = document.createElement('td');
+  if (cls) td.className = cls;
+  td.append(text);
+  if (sub) { const sm = document.createElement('small'); sm.textContent = sub; td.append(sm); }
+  tr.append(td);
+  return td;
+}
+function renderCollect() {
+  const issued = loadIssued();
+  collected.forEach((r, i) => review(r, i, collected, issued));
+  const tbl = $('collect-tbl');
+  tbl.replaceChildren();
+  $('collect-out').hidden = !collected.length && !$('collect-bad').textContent;
+  $('collect-csv').disabled = !collected.length;
+  if (!collected.length) { $('collect-sum').textContent = ''; return; }
+
+  const head = document.createElement('thead'), hr = document.createElement('tr');
+  ['狀態', '領款人', '勞務內容', '應付', '扣繳稅額', '二代健保', '實付', '匯款帳戶', '簽收'].forEach((t, i) => {
+    const th = document.createElement('th');
+    th.textContent = t;
+    if (i >= 3 && i <= 6) th.className = 'num';
+    hr.append(th);
+  });
+  head.append(hr);
+  const body = document.createElement('tbody'), cols = 9;
+  const sum = { gross: 0, tax: 0, nhi: 0, net: 0 };
+  collected.forEach(r => {
+    const { job: j, payee: p } = r.d, tr = document.createElement('tr');
+    const chip = document.createElement('span');
+    chip.className = `chip ${r.level}`;
+    chip.textContent = LEVEL[r.level];
+    cell(tr, chip);
+    cell(tr, p.name || '（沒填姓名）', 'who', maskId(p.idNo));
+    cell(tr, j.content || '—', 'job', [slash(j.docDate), CATS[j.cat] ? `${j.cat} ${CATS[j.cat].name}` : ''].filter(Boolean).join(' · '));
+    cell(tr, fmt(j.gross), 'num');
+    cell(tr, fmt(j.tax), 'num');
+    cell(tr, fmt(j.nhi), 'num');
+    cell(tr, fmt(j.net), 'num');
+    if (j.pay === 'transfer') cell(tr, [p.bank, p.branch].filter(Boolean).join(' ') || '—', '', [p.account, p.holder && p.holder !== p.name ? `戶名 ${p.holder}` : ''].filter(Boolean).join(' · '));
+    else cell(tr, '現金');
+    cell(tr, whenSigned(r.d.signedAt), '', r.file);
+    body.append(tr);
+    if (r.issues.length) {
+      const nr = document.createElement('tr'), td = document.createElement('td');
+      nr.className = 'note';
+      td.colSpan = cols;
+      r.issues.forEach((x, k) => {
+        if (k) td.append(' · ');
+        const sp = document.createElement('span');
+        if (x.bad) sp.className = 'bad';
+        sp.textContent = x.t;
+        td.append(sp);
+      });
+      nr.append(td);
+      body.append(nr);
+    }
+    Object.keys(sum).forEach(k => { sum[k] += j[k]; });
+  });
+  const foot = document.createElement('tfoot'), fr = document.createElement('tr');
+  cell(fr, '合計');
+  cell(fr, `${collected.length} 份`);
+  cell(fr, '');
+  ['gross', 'tax', 'nhi', 'net'].forEach(k => cell(fr, fmt(sum[k]), 'num'));
+  cell(fr, ''); cell(fr, '');
+  foot.append(fr);
+  tbl.append(head, body, foot);
+
+  const n = l => collected.filter(r => r.level === l).length;
+  const sumEl = $('collect-sum');
+  sumEl.replaceChildren();
+  const b = document.createElement('b');
+  b.textContent = `${collected.length} 份`;
+  sumEl.append(b, `，實付合計 NT$ ${fmt(sum.net)}。`,
+    [n('ok') && `${n('ok')} 份已核對`, n('warn') && `${n('warn')} 份請確認`, n('bad') && `${n('bad')} 份要處理`].filter(Boolean).join('、') + '。');
+}
+async function importFiles(list) {
+  const files = [...list], fails = [];
+  for (const f of files) {
+    if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) { fails.push(`${f.name}（不是 PDF）`); continue; }
+    if (f.size > 20 * 1024 * 1024) { fails.push(`${f.name}（檔案太大）`); continue; }
+    let o = null;
+    try { o = await readEmbedded(new Uint8Array(await f.arrayBuffer())); } catch (e) {}
+    if (!o) { fails.push(`${f.name}（不是這個產生器做的，或被其他 App 重新存過）`); continue; }
+    const d = cleanReceipt(o), key = `${d.exportedAt}|${d.payee.idNo}|${d.job.content}`;
+    if (collected.some(r => r.key === key)) { fails.push(`${f.name}（已經放過了）`); continue; }
+    collected.push({ key, file: f.name.slice(0, 120), d });
+  }
+  $('collect-bad').textContent = fails.length ? `略過 ${fails.length} 個檔案：${fails.join('、')}` : '';
+  renderCollect();
+}
+
+// ---- 下載表格：CSV 加 BOM，Excel 打開不會亂碼 ----
+// 內容是對方填的，開頭是 = + - @ 的字串前面加 '，避免在 Excel 裡被當成公式執行
+const csvText = v => {
+  const s = String(v ?? '');
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+};
+// 帳號、電話這種純數字：保留開頭的 0，也不要變成科學記號
+const csvDigits = v => {
+  const s = String(v ?? '');
+  return /^\d+$/.test(s) && (s[0] === '0' || s.length > 11) ? `="${s}"` : csvText(s);
+};
+function collectCsv() {
+  const rows = [['檔名', '狀態', '待確認事項', '單據日期', '合作日期', '勞務內容', '所得類別代號', '所得類別', '扣繳身分',
+    '領款人', '身分證字號', '國籍', '戶籍地址', '聯絡電話', 'Email', '應付總額', '代扣所得稅', '二代健保補充保費', '實付金額',
+    '付款方式', '銀行', '分行', '帳號', '戶名', '身分證影本', '簽名', '簽收時間', '發款單位', '發款單位統編']];
+  collected.forEach(r => {
+    const { job: j, payee: p, att, company: c } = r.d;
+    rows.push([csvText(r.file), LEVEL[r.level], csvText(r.issues.map(x => x.t).join('；')), slash(j.docDate), csvText(j.workDate), csvText(j.content),
+      csvText(j.cat), CATS[j.cat] ? CATS[j.cat].name : '', j.res === 'N' ? '非居住者' : '居住者',
+      csvText(p.name), csvText(p.idNo), csvText(p.nation), csvText(p.address), csvDigits(p.phone), csvText(p.email),
+      j.gross, j.tax, j.nhi, j.net, j.pay === 'transfer' ? '匯款' : '現金',
+      csvText(p.bank), csvText(p.branch), csvDigits(p.account), csvText(p.holder),
+      att.front && att.back ? '有' : att.front || att.back ? '缺一面' : '無', att.sig ? '有' : '無', whenSigned(r.d.signedAt),
+      csvText(c.name), csvDigits(c.taxId)]);
+  });
+  const q = v => /[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  return '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+$('collect-csv').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([collectCsv()], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = `勞報單彙整_${isoDay().replace(/-/g, '')}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+});
+$('collect-clear').addEventListener('click', () => {
+  collected.length = 0;
+  $('collect-bad').textContent = '';
+  renderCollect();
+});
+$('collect-input').addEventListener('change', e => {
+  importFiles(e.target.files);
+  e.target.value = '';
+});
+// 拖放：放到框裡，或公司端頁面的任何地方都可以；放到身分證上傳格的照片照舊交給那個欄位
+const drop = $('drop');
+let dragDepth = 0;
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', e => {
+  if (!hasFiles(e) || MODE !== 'company') return;
+  dragDepth++;
+  drop.classList.add('over');
+});
+document.addEventListener('dragleave', () => {
+  if (dragDepth && !--dragDepth) drop.classList.remove('over');
+});
+document.addEventListener('dragover', e => {
+  if (hasFiles(e) && !e.target.closest?.('input[type=file]')) e.preventDefault();
+});
+document.addEventListener('drop', e => {
+  dragDepth = 0;
+  drop.classList.remove('over');
+  if (!hasFiles(e) || (e.target.closest?.('input[type=file]') && e.target !== $('collect-input'))) return;
+  e.preventDefault();   // 不讓瀏覽器直接打開檔案、蓋掉填到一半的頁面
+  if (MODE !== 'company') return;
+  const pdfs = [...e.dataTransfer.files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+  if (!pdfs.length) return;
+  importFiles(pdfs).then(() => $('collect').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+});
 
 
 // ---- 清除 ----
@@ -1655,8 +1983,8 @@ function clearPayee() {
 }
 $('clear-payee').addEventListener('click', () => { if (confirm('清除這頁的領款人資料、身分證照片和簽名？')) clearPayee(); });
 $('clear-local').addEventListener('click', () => {
-  if (!confirm('清除這台電腦上儲存的公司資料和工作內容？')) return;
-  try { localStorage.removeItem(STORE); } catch (e) {}
+  if (!confirm('清除這台電腦上儲存的公司資料、工作內容和發出紀錄？')) return;
+  try { localStorage.removeItem(STORE); localStorage.removeItem(ISSUED); } catch (e) {}
   [...COMPANY_FIELDS, ...JOB_FIELDS].forEach(k => { if (F[k].tagName !== 'SELECT') F[k].value = ''; });
   loadLocal();
   update();
