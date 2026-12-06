@@ -227,6 +227,56 @@
   .chip.ok::before { content: ""; width: 5px; height: 5px; border-radius: 3px; background: var(--dot); }
   .chip.bad { background: #f0dcd6; color: var(--warn); }
 
+  /* 一次發給很多人：一列一個人。手機上每列疊成一小塊，寬螢幕排成表格 */
+  .batch { padding: 8px 0 52px; }
+  .batch-lead { margin: 0 0 16px; font-size: 13.5px; color: var(--ink-2); max-width: 72ch; }
+  .b-head { display: none; }
+  .b-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px;
+    grid-template-areas: "name gross" "content content" "cat cat" "net act";
+    padding: 16px 0 12px; border-bottom: 1px solid var(--hair);
+  }
+  .b-row:first-child { padding-top: 0; }
+  .b-row .field { margin-bottom: 8px; min-width: 0; }
+  .b-name { grid-area: name; }
+  .b-content { grid-area: content; }
+  .b-cat { grid-area: cat; }
+  .b-gross { grid-area: gross; }
+  .b-gross input { text-align: right; }
+  .b-net { grid-area: net; align-self: center; min-width: 0; }
+  .b-net b { display: block; font-size: 16px; font-weight: 600; color: var(--tint-ink); white-space: nowrap; }
+  .b-net small { display: block; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+  .b-net.warn b { color: var(--warn); }
+  .b-act { grid-area: act; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+  .btn.sm { min-height: 40px; padding: 8px 14px; font-size: 14px; border-radius: 10px; white-space: nowrap; }
+  .btn.done { background: var(--tint); color: var(--tint-ink); }
+  .btn.done:hover { background: #d3dccb; }
+  .b-del {
+    flex: none; width: 36px; height: 36px; border: 0; border-radius: 999px; background: none;
+    color: var(--ink-3); font: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .b-del:hover { background: var(--chip); color: var(--ink); }
+  .b-del:focus-visible { outline: 2px solid var(--dot); outline-offset: 2px; }
+  .batch .btns { margin-top: 14px; }
+  .batch .hint { margin: 12px 0 0; }
+  .batch .form-foot { margin: 14px 0 0; }
+  .batch-sum { margin: 14px 2px 0; font-size: 13.5px; color: var(--ink-2); }
+  .batch-sum b { color: var(--ink); font-weight: 600; }
+  .batch-sum:empty { display: none; }
+  @media (min-width: 900px) {
+    .b-head, .b-row {
+      grid-template-columns: minmax(72px, 1fr) minmax(140px, 2.2fr) minmax(150px, 1.1fr) minmax(96px, .8fr) minmax(100px, .8fr) 136px;
+      gap: 0 10px; align-items: center;
+    }
+    .b-row { grid-template-areas: "name content cat gross net act"; padding: 8px 0; }
+    .b-row:first-child { padding-top: 8px; }
+    .b-head { display: grid; padding: 0 0 8px; border-bottom: 1px solid var(--hair-2); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .b-head .num { text-align: right; }
+    .b-row .field { margin: 0; }
+    .b-row .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .b-net { text-align: right; }
+  }
+
   /* 說明 */
   .help { padding: 40px 0 8px; }
   .help h2 { font-size: 22px; font-weight: 700; margin: 0 4px 14px; }
@@ -379,6 +429,7 @@
             <p class="hint">連結裡只有公司和這次工作的資料，沒有任何個資。對方改得到連結裡的金額，收到 PDF 時記得核對。</p>
           </div>
           <p class="hint" id="link-tip">當面填寫的話，直接往下填領款人資料就可以。</p>
+          <p class="hint">好幾個人的金額或工作不一樣？用 <button type="button" class="link-btn" id="to-batch">一次發給很多人</button></p>
         </div>
       </section>
 
@@ -458,6 +509,22 @@
     <img id="viewer-img" alt="勞務報酬單預覽">
   </div>
 
+  <section class="batch" id="batch" data-company aria-labelledby="batch-h">
+    <h2 class="stage-h" id="batch-h"><span class="ht"><b>一次發給很多人。</b>每個人的金額或工作不一樣時用。</span></h2>
+    <div class="card">
+      <p class="batch-lead">一列一個人，扣繳照所得類別自動算好，再一列一列複製訊息傳出去。公司資料、合作日期、領款人身分、付款方式和身分證影本，都照上面「這次的工作」的設定。</p>
+      <div class="b-head" aria-hidden="true"><span>稱呼</span><span>勞務內容</span><span>所得類別</span><span class="num">應付總額</span><span class="num">實付</span><span></span></div>
+      <div id="batch-rows"></div>
+      <div class="btns">
+        <button type="button" class="btn" id="batch-add">加一列</button>
+        <span class="status" id="batch-status" role="status"></span>
+      </div>
+      <p class="hint">名單在 Excel 的話，選好「稱呼、勞務內容、應付總額」幾欄複製，點表格的任一格貼上就會排好；只有稱呼和金額也可以。</p>
+      <p class="batch-sum" id="batch-sum" role="status"></p>
+      <p class="form-foot"><button type="button" class="link-btn" id="batch-clear">清空表格</button></p>
+    </div>
+  </section>
+
   <section class="collect" id="collect" data-company aria-labelledby="collect-h">
     <h2 class="stage-h" id="collect-h"><span class="ht"><b>收回來的勞報單。</b>把對方傳回的 PDF 拖進來，自動核對、整理成表格。</span></h2>
     <div class="card">
@@ -492,6 +559,17 @@
         </ol>
       </details>
       <details>
+        <summary>一次發給很多人</summary>
+        <ol>
+          <li>先填好 <b>發款公司</b>，以及 <b>這次的工作</b> 裡的合作日期、領款人身分、付款方式，表格裡的每一份都照這些設定。</li>
+          <li>在 <b>一次發給很多人</b> 一列填一個人：稱呼、勞務內容、所得類別、應付總額。新的一列會沿用上一列的勞務內容和類別，工作一樣的話只要改稱呼和金額。在格子裡按 Enter 會跳到下一列。</li>
+          <li>名單在 Excel 的話，選好「稱呼、勞務內容、應付總額」幾欄複製，點表格的任一格貼上。所得類別代號（50、9A、9B、92）也可以多一欄一起貼。</li>
+          <li>每列按 <b>複製訊息</b>，貼到 LINE 傳給那個人。按過的會變成 <b>已複製</b>，下面會算還剩幾份沒傳；之後改了那一列的金額或內容，會變回 <b>複製訊息</b>，記得重傳。</li>
+          <li>稱呼只放在訊息開頭，不會放進連結。表格記在這台電腦，下次打開還在，用完按 <b>清空表格</b>。</li>
+          <li>表格裡的扣繳一律自動計算。要手動調整扣繳的人，用上面的表單另外產生連結。</li>
+        </ol>
+      </details>
+      <details>
         <summary>當面填寫</summary>
         <ol>
           <li>填好這次的工作後，直接往下填領款人資料，或把電腦、平板交給對方填。</li>
@@ -522,8 +600,8 @@
   </section>
 
   <footer class="end">
-    <p id="privacy-note">所有資料都只在瀏覽器裡處理，不會上傳到任何地方。公司資料和這次的工作會記在這台電腦；領款人資料關掉分頁就會清除，身分證照片和簽名不會保存。</p>
-    <p data-company>扣繳規則和公司預設值寫在 Web-Tools 裡 <code>Labor_Receipt_Generator.html</code> 開頭的 <code>CONFIG</code> 和 <code>RULES</code>。<button type="button" class="link-btn" id="clear-local">清除這台電腦上的公司資料</button></p>
+    <p id="privacy-note">所有資料都只在瀏覽器裡處理，不會上傳到任何地方。公司資料、這次的工作和「一次發給很多人」的表格會記在這台電腦；領款人資料關掉分頁就會清除，身分證照片和簽名不會保存。</p>
+    <p data-company>扣繳規則和公司預設值寫在 Web-Tools 裡 <code>Labor_Receipt_Generator.html</code> 開頭的 <code>CONFIG</code> 和 <code>RULES</code>。<button type="button" class="link-btn" id="clear-local">清除這台電腦上的公司資料和表格</button></p>
   </footer>
 </main>
 
@@ -1455,6 +1533,7 @@ function update() {
     $('cat-hint').textContent = CATS[F.cat.value].hint;
     renderCalc(m.job, auto);
     if (!$('link-out').hidden) $('link-url').value = linkUrl(m);
+    refreshBatch();
   }
 
   const idState = m.payee.idNo ? checkTwId(m.payee.idNo) : true;
@@ -1663,6 +1742,224 @@ $('share-link').addEventListener('click', async () => {
 });
 $('link-url').addEventListener('focus', e => e.target.select());
 $('link-url').addEventListener('copy', () => recordIssued(model()));
+
+// ---- 一次發給很多人：一列一個人，勞務內容、類別、金額各自不同；公司和其他工作設定照上面的表單 ----
+// 稱呼只放在訊息開頭，不放進連結。表格記在這台電腦（localStorage），清除公司資料時一起清掉
+const BATCH = `${STORE}-batch`;
+const CAT_SHORT = { '50': '兼職薪資', '9A': '執行業務', '9B': '稿費、講演', '92': '其他所得' };
+const rowsEl = $('batch-rows');
+let batch = [], batchSeq = 0;
+
+// 新的一列沿用上一列的勞務內容和類別：同一份工作只要改稱呼和金額
+function newRow(o = {}, prev = null) {
+  return {
+    id: ++batchSeq,
+    name: typeof o.name === 'string' ? o.name.slice(0, 40) : '',
+    content: typeof o.content === 'string' ? o.content.slice(0, 200) : prev ? prev.content : val('content'),
+    cat: CATS[o.cat] ? o.cat : prev ? prev.cat : F.cat.value,
+    gross: Number.isFinite(o.gross) && o.gross > 0 ? Math.floor(o.gross) : 0,
+    sent: typeof o.sent === 'string' ? o.sent.slice(0, 1000) : '',
+  };
+}
+const isBlank = r => !r.name.trim() && !r.gross;
+const rowOf = el => el && batch.find(r => r.id === +el.dataset.id);
+function loadBatch() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem(BATCH) || 'null'); } catch (e) {}
+  batch = [];
+  if (Array.isArray(a)) a.slice(0, 500).forEach(o => { if (o && typeof o === 'object') batch.push(newRow(o, batch[batch.length - 1])); });
+  if (!batch.length) batch.push(newRow());
+}
+function saveBatch() {
+  const keep = batch.filter(r => !isBlank(r)).map(({ name, content, cat, gross, sent }) => ({ name, content, cat, gross, sent }));
+  try { if (keep.length) localStorage.setItem(BATCH, JSON.stringify(keep)); else localStorage.removeItem(BATCH); } catch (e) {}
+}
+
+// 這一列的勞報單：公司和共用設定來自上面的表單，扣繳一律自動算
+function rowModel(r, base = model()) {
+  const a = calc(r.cat, base.job.res, r.gross);
+  const job = { ...base.job, content: r.content.trim(), cat: r.cat, gross: r.gross, tax: a.tax, nhi: a.nhi };
+  return { co: base.co, job, net: job.gross - job.tax - job.nhi };
+}
+// 「已複製」只看對方拿多少、做什麼；單據日期隔天自動換成今天，不算改過
+const sentKey = m => JSON.stringify([m.co.name, m.job.content, m.job.cat, m.job.res, m.job.gross, m.job.tax, m.job.nhi, m.job.pay]);
+const batchMessage = (r, m, url) => (r.name.trim() ? `${r.name.trim()} 你好！\n` : '') + linkMessage(m, url);
+
+function rowEl(r) {
+  const el = document.createElement('div');
+  el.className = 'b-row';
+  el.dataset.id = r.id;
+  el.innerHTML = '<label class="field b-name"><span>稱呼</span><input data-k="name" maxlength="40" placeholder="小明" autocomplete="off"></label>'
+    + '<label class="field b-content"><span>勞務內容</span><input data-k="content" maxlength="200" placeholder="例如：展場工讀 3 小時" autocomplete="off"></label>'
+    + '<label class="field b-cat"><span>所得類別</span><select data-k="cat"></select></label>'
+    + '<label class="field b-gross"><span>應付總額</span><input data-k="gross" inputmode="numeric" placeholder="0" autocomplete="off"></label>'
+    + '<div class="b-net"><b></b><small></small></div>'
+    + '<div class="b-act"><button type="button" class="btn sm b-copy"></button><button type="button" class="b-del" aria-label="刪除這一列">×</button></div>';
+  const q = k => el.querySelector(`[data-k="${k}"]`);
+  q('cat').append(...Object.keys(CATS).map(c => new Option(`${c} ${CAT_SHORT[c]}`, c)));
+  q('name').value = r.name;
+  q('content').value = r.content;
+  q('cat').value = r.cat;
+  q('gross').value = r.gross ? fmt(r.gross) : '';
+  return el;
+}
+function refreshRow(el, r, base) {
+  const m = rowModel(r, base), net = el.querySelector('.b-net'), btn = el.querySelector('.b-copy');
+  net.querySelector('b').textContent = r.gross ? `NT$ ${fmt(m.net)}` : '—';
+  net.querySelector('small').textContent = !r.gross ? '' : m.job.tax || m.job.nhi ? `扣稅 ${fmt(m.job.tax)} · 健保 ${fmt(m.job.nhi)}` : '不用扣繳';
+  net.classList.toggle('warn', m.net < 0);
+  const done = !!r.sent && r.sent === sentKey(m);
+  btn.classList.toggle('done', done);
+  btn.textContent = done ? '已複製' : '複製訊息';
+  return { m, done };
+}
+function refreshBatch() {
+  const base = model();
+  let n = 0, gross = 0, net = 0, sent = 0;
+  [...rowsEl.children].forEach(el => {
+    const r = rowOf(el);
+    if (!r) return;
+    const { m, done } = refreshRow(el, r, base);
+    if (!r.gross) return;
+    n++; gross += m.job.gross; net += m.net;
+    if (done) sent++;
+  });
+  const sum = $('batch-sum');
+  sum.replaceChildren();
+  if (!n) return;
+  const b = document.createElement('b');
+  b.textContent = `${n} 份`;
+  sum.append(b, `，應付合計 NT$ ${fmt(gross)}，實付合計 NT$ ${fmt(net)}。`,
+    sent === n ? '全部都複製過了。' : sent ? `已複製 ${sent} 份，還有 ${n - sent} 份。` : '');
+}
+function renderBatch() {
+  rowsEl.replaceChildren(...batch.map(rowEl));
+  refreshBatch();
+}
+function addRow() {
+  const r = newRow({}, batch[batch.length - 1]);
+  batch.push(r);
+  rowsEl.append(rowEl(r));
+  refreshBatch();
+  return rowsEl.lastElementChild;
+}
+
+async function copyRow(el) {
+  const r = rowOf(el), m = rowModel(r);
+  if (!m.co.name) {
+    say('batch-status', '先在上面的「發款公司」填好公司名稱。');
+    F.coName.setAttribute('aria-invalid', 'true');
+    focusMissing('coName');
+    return;
+  }
+  const miss = [['content', '勞務內容', m.job.content], ['gross', '應付總額', m.job.gross]].filter(x => !x[2]);
+  if (miss.length) {
+    miss.forEach(([k]) => el.querySelector(`[data-k="${k}"]`).setAttribute('aria-invalid', 'true'));
+    el.querySelector(`[data-k="${miss[0][0]}"]`).focus();
+    say('batch-status', `這一列還沒填：${miss.map(x => x[1]).join('、')}。`);
+    return;
+  }
+  F.coName.setAttribute('aria-invalid', 'false');
+  recordIssued(m);
+  if (!await copyText(batchMessage(r, m, linkUrl(m)))) { say('batch-status', '複製失敗，請再試一次。'); return; }
+  r.sent = sentKey(m);
+  saveBatch();
+  refreshBatch();
+  say('batch-status', r.name.trim() ? `已複製給 ${r.name.trim()} 的訊息，可以貼到 LINE 了。` : '已複製訊息，可以貼到 LINE 了。');
+}
+
+// 從 Excel 貼上：一行一個人。數字當應付總額（0 開頭的電話、帳號不算），50／9A／9B／92 當所得類別，
+// 其他文字依序當稱呼、勞務內容；整行都是「姓名、金額」這類標題字的話跳過
+const NUM_RE = /^(NT\$|\$)?\s*\d[\d,]*(\.\d+)?\s*元?$/i;
+const CAT_RE = /^(50|9A|9B|92)(?=\s|$)/i;
+const HEAD_RE = /^(稱呼|姓名|名字|名稱|對象|領款人|勞務內容|內容|項目|工作|金額|應付|應付總額|報酬|所得類別|類別|備註)$/;
+const SKIP_RE = /^0\d{6,}$|@|^[A-Z][A-D0-9]\d{8}$/i;   // 電話、帳號、Email、身分證字號
+function parseRows(text) {
+  const out = [];
+  text.replace(/\r\n?/g, '\n').split('\n').forEach(line => {
+    const nums = [], words = [];
+    let cat = '';
+    line.split('\t').map(s => s.trim()).filter(Boolean).forEach(s => {
+      if (SKIP_RE.test(s)) return;
+      if (NUM_RE.test(s)) { nums.push(s); return; }
+      const code = (CAT_RE.exec(s) || [])[1] || Object.keys(CATS).find(k => s === CATS[k].name || s === CAT_SHORT[k]);
+      if (code) cat = code.toUpperCase();
+      else words.push(s);
+    });
+    const vals = nums.map(s => amount(s.replace(/\.\d+/, '')));
+    const gross = vals.length ? Math.max(...vals) : 0;
+    // 金額以外還有 50、92 這種數字的話，當成所得類別代號
+    nums.forEach((s, i) => { if (i !== vals.indexOf(gross) && CAT_RE.test(s)) cat = s; });
+    if (!words.length && !gross) return;
+    if (!gross && words.every(w => HEAD_RE.test(w))) return;
+    out.push({ name: words[0] || '', content: words[1], cat, gross });
+  });
+  return out;
+}
+rowsEl.addEventListener('paste', e => {
+  const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+  if (!/[\t\n]/.test(text.trim())) return;   // 只有一格：照一般貼上
+  const rows = parseRows(text);
+  if (!rows.length) return;
+  e.preventDefault();
+  // 貼在空白列：從這列開始填；貼在有資料的列：插在它下面
+  const cur = rowOf(e.target.closest('.b-row'));
+  let at = batch.length;
+  if (cur) { at = batch.indexOf(cur); if (isBlank(cur)) batch.splice(at, 1); else at++; }
+  const made = [];
+  rows.forEach(o => made.push(newRow(o, made[made.length - 1] || cur || batch[at - 1])));
+  batch.splice(at, 0, ...made);
+  saveBatch();
+  renderBatch();
+  rowsEl.children[at + made.length - 1].querySelector('[data-k="name"]').focus();
+  say('batch-status', `貼上了 ${made.length} 列，金額和內容請再看一次。`);
+});
+const onRowInput = e => {
+  const t = e.target, r = rowOf(t.closest('.b-row')), k = t.dataset.k;
+  if (!r || !k) return;
+  r[k] = k === 'gross' ? amount(t.value) : t.value;
+  t.setAttribute('aria-invalid', 'false');
+  saveBatch();
+  refreshBatch();
+};
+rowsEl.addEventListener('input', onRowInput);
+rowsEl.addEventListener('change', onRowInput);
+rowsEl.addEventListener('focusout', e => {
+  if (e.target.dataset.k !== 'gross') return;
+  const r = rowOf(e.target.closest('.b-row'));
+  if (r) e.target.value = r.gross ? fmt(r.gross) : '';
+});
+// 在格子裡按 Enter：跳到下一列的同一格，最後一列就加一列。中文選字時的 Enter 不算
+rowsEl.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const el = e.target.closest('.b-row'), next = el.nextElementSibling || addRow();
+  next.querySelector(`[data-k="${e.target.dataset.k}"]`).focus();
+});
+rowsEl.addEventListener('click', e => {
+  const el = e.target.closest('.b-row');
+  if (!el) return;
+  if (e.target.closest('.b-copy')) { copyRow(el); return; }
+  if (!e.target.closest('.b-del')) return;
+  const i = batch.indexOf(rowOf(el));
+  batch.splice(i, 1);
+  if (!batch.length) batch.push(newRow());
+  saveBatch();
+  renderBatch();
+  rowsEl.children[Math.min(i, batch.length - 1)].querySelector('.b-del').focus();
+});
+$('batch-add').addEventListener('click', () => addRow().querySelector('[data-k="name"]').focus());
+$('batch-clear').addEventListener('click', () => {
+  if (batch.some(r => !isBlank(r)) && !confirm('清空「一次發給很多人」的表格？')) return;
+  batch = [newRow()];
+  saveBatch();
+  renderBatch();
+});
+$('to-batch').addEventListener('click', () => {
+  $('batch').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const el = [...rowsEl.children].find(x => isBlank(rowOf(x))) || rowsEl.firstElementChild;
+  setTimeout(() => el.querySelector('[data-k="name"]').focus({ preventScroll: true }), 400);
+});
 
 // ---- 匯出 PDF ----
 async function exportPdf(share) {
@@ -1983,10 +2280,12 @@ function clearPayee() {
 }
 $('clear-payee').addEventListener('click', () => { if (confirm('清除這頁的領款人資料、身分證照片和簽名？')) clearPayee(); });
 $('clear-local').addEventListener('click', () => {
-  if (!confirm('清除這台電腦上儲存的公司資料、工作內容和發出紀錄？')) return;
-  try { localStorage.removeItem(STORE); localStorage.removeItem(ISSUED); } catch (e) {}
+  if (!confirm('清除這台電腦上儲存的公司資料、工作內容、「一次發給很多人」的表格和發出紀錄？')) return;
+  try { localStorage.removeItem(STORE); localStorage.removeItem(ISSUED); localStorage.removeItem(BATCH); } catch (e) {}
   [...COMPANY_FIELDS, ...JOB_FIELDS].forEach(k => { if (F[k].tagName !== 'SELECT') F[k].value = ''; });
   loadLocal();
+  batch = [newRow()];
+  renderBatch();
   update();
 });
 
@@ -2057,7 +2356,7 @@ if (link === 'bad') {
   document.querySelectorAll('[data-company]').forEach(el => { el.hidden = true; });
 } else {
   if (link) enterPayee(link);
-  else loadLocal();
+  else { loadLocal(); loadBatch(); rowsEl.replaceChildren(...batch.map(rowEl)); }
   loadSession();
   canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }));
   sharePrimary = canShareFiles && matchMedia('(pointer: coarse)').matches;
