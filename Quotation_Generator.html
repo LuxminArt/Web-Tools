@@ -63,7 +63,7 @@ header.top .wrap { display: flex; align-items: center; justify-content: space-be
 /* 下方留白放在表單欄裡，左邊固定的預覽捲到底時才不會被往上推 */
 .col { display: flex; flex-direction: column; min-width: 0; padding-bottom: 64px; }
 
-/* 固定在上方的工具列：欄位搜尋、儲存狀態、備份，下面是關卡列表 */
+/* 固定在上方的工具列：欄位搜尋、儲存狀態、匯入/備份，下面是關卡列表 */
 .dock {
   position: sticky;
   top: 0;
@@ -799,6 +799,7 @@ input[list] { cursor: pointer; }
   --q-ground: #ebeae5;
   --q-card: #f7f6f2;
   --q-chip: #e6e5df;
+  --q-tile: #ecebe6;
   --q-ink: #26272b;
   --q-ink-2: #63646d;
   --q-ink-3: #9a9ba1;
@@ -949,9 +950,13 @@ input[list] { cursor: pointer; }
 .qt-total-rows > div { display: flex; justify-content: space-between; gap: 12px; }
 
 /* 簽章 */
-.qt-sign { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; font-size: 10.5px; color: var(--q-ink-2); }
-.qt-sign-line { height: 36px; border-bottom: 1px solid rgba(38,39,43,.3); }
-.qt-sign-cap { margin-top: 6px; display: flex; justify-content: space-between; gap: 12px; }
+.qt-sign { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; font-size: 10.5px; color: var(--q-ink-2); }
+.qt-sign > div { display: flex; flex-direction: column; }
+.qt-sign-box { flex: 1 0 auto; height: 112px; margin-top: 6px; border-radius: 10px; background: var(--q-tile); }
+/* 日期留空，由簽章的人手寫 */
+.qt-sign-date { margin-top: 6px; height: 30px; padding: 0 2px 5px; display: flex; align-items: flex-end; border-bottom: 1px solid rgba(38,39,43,.3); }
+.qt-sign-date i { flex: 1; }
+.qt-sign-date i:first-of-type { flex: 1.5; }
 
 /* 頁尾：付款資訊、聲明、公司資料 */
 .qt-footer { margin-top: auto; padding: 0 8px; display: flex; flex-direction: column; gap: 5px; font-size: 9.5px; line-height: 1.6; color: var(--q-ink-2); }
@@ -972,7 +977,7 @@ input[list] { cursor: pointer; }
 .qt-compact .qt-head { padding: 20px 26px; }
 .qt-compact .qt-title-row { margin-top: 16px; }
 .qt-compact .qt-table td { padding-top: 6px; padding-bottom: 6px; }
-.qt-compact .qt-sign-line { height: 30px; }
+.qt-compact .qt-sign-box { height: 88px; }
 
 /* 預覽上可點擊編輯的區塊：滑過時淡色框線標示 */
 .qt [data-edit] { cursor: pointer; border-radius: 4px; }
@@ -1045,7 +1050,7 @@ input[list] { cursor: pointer; }
 
     <div class="col" id="form">
 
-      <!-- 固定在上方：欄位搜尋、備份、關卡列表 -->
+      <!-- 固定在上方：欄位搜尋、匯入/備份、關卡列表 -->
       <div class="dock" id="dock">
         <div class="dock-row">
           <div class="field-search">
@@ -1056,7 +1061,7 @@ input[list] { cursor: pointer; }
             <div class="field-search-results" id="field-search-results" role="listbox"></div>
           </div>
           <span id="save-indicator" role="status"></span>
-          <button type="button" class="dock-btn" onclick="openBackup()">備份</button>
+          <button type="button" class="dock-btn" onclick="openBackup()">匯入/備份</button>
         </div>
         <nav class="stage-nav" id="stage-nav" aria-label="填寫關卡"></nav>
       </div>
@@ -1086,9 +1091,15 @@ input[list] { cursor: pointer; }
                   <input type="text" id="from-phone" oninput="markDirty('from-phone');update()" placeholder="+886 900-000-000">
                 </div>
               </div>
-              <div>
-                <label class="field-label" for="from-email">電子信箱</label>
-                <input type="text" id="from-email" oninput="markDirty('from-email');update()" placeholder="hello@yourcompany.com">
+              <div class="field-row">
+                <div>
+                  <label class="field-label" for="from-contact">聯絡人</label>
+                  <input type="text" id="from-contact" oninput="markDirty('from-contact');update()" placeholder="聯絡人姓名">
+                </div>
+                <div>
+                  <label class="field-label" for="from-email">電子信箱</label>
+                  <input type="text" id="from-email" oninput="markDirty('from-email');update()" placeholder="hello@yourcompany.com">
+                </div>
               </div>
               <div>
                 <label class="field-label" for="from-addr">地址</label>
@@ -1248,28 +1259,9 @@ input[list] { cursor: pointer; }
               <label class="field-label" for="qt-project">專案名稱<small>選填</small></label>
               <input type="text" id="qt-project" oninput="markDirty('qt-project');update()" placeholder="例如：《光的形狀》互動展區">
             </div>
-            <div class="field-row">
-              <div>
-                <label class="field-label" for="qt-no">文件編號</label>
-                <input type="text" id="qt-no" oninput="markDirty('qt-no');update()" value="QT-2026-001">
-              </div>
-              <div>
-                <label class="field-label" for="qt-currency">幣別</label>
-                <select id="qt-currency" oninput="update()" onchange="update()">
-                  <option value="NT$">新台幣 TWD　NT$</option>
-                  <option value="USD">美元 USD　$</option>
-                  <option value="HKD">港元 HKD　HK$</option>
-                  <option value="MOP">澳門幣 MOP　MOP$</option>
-                  <option value="CNY">人民幣 CNY　¥</option>
-                  <option value="KRW">韓元 KRW　₩</option>
-                  <option value="JPY">日圓 JPY　¥</option>
-                  <option value="EUR">歐元 EUR　€</option>
-                  <option value="GBP">英鎊 GBP　£</option>
-                  <option value="MYR">馬來西亞令吉 MYR　RM</option>
-                  <option value="SGD">新加坡元 SGD　S$</option>
-                  <option value="THB">泰銖 THB　฿</option>
-                </select>
-              </div>
+            <div>
+              <label class="field-label" for="qt-no">文件編號</label>
+              <input type="text" id="qt-no" oninput="markDirty('qt-no');update()" placeholder="QT-0063-20261229A">
             </div>
             <div class="field-row">
               <div>
@@ -1292,6 +1284,23 @@ input[list] { cursor: pointer; }
                   <div class="datepicker-popup" id="dp-popup-qt-valid"></div>
                 </div>
               </div>
+            </div>
+            <div>
+              <label class="field-label" for="qt-currency">幣別</label>
+              <select id="qt-currency" oninput="update()" onchange="update()">
+                <option value="NT$">新台幣 TWD　NT$</option>
+                <option value="USD">美元 USD　$</option>
+                <option value="HKD">港元 HKD　HK$</option>
+                <option value="MOP">澳門幣 MOP　MOP$</option>
+                <option value="CNY">人民幣 CNY　¥</option>
+                <option value="KRW">韓元 KRW　₩</option>
+                <option value="JPY">日圓 JPY　¥</option>
+                <option value="EUR">歐元 EUR　€</option>
+                <option value="GBP">英鎊 GBP　£</option>
+                <option value="MYR">馬來西亞令吉 MYR　RM</option>
+                <option value="SGD">新加坡元 SGD　S$</option>
+                <option value="THB">泰銖 THB　฿</option>
+              </select>
             </div>
           </div>
         </div>
@@ -1413,7 +1422,7 @@ input[list] { cursor: pointer; }
 <!-- 備份：所有欄位轉成純文字，可複製、下載或匯入 -->
 <dialog class="backup" id="backup" aria-labelledby="backup-title">
   <div class="backup-head">
-    <h2 id="backup-title">備份</h2>
+    <h2 id="backup-title">匯入/備份</h2>
     <button type="button" class="link-btn" onclick="closeBackup()">關閉</button>
   </div>
   <div class="md-hint">所有欄位內容以純文字顯示，粗體、清單與服務說明換行都會以相容格式保留。可「全選複製」存入 Notes，或「匯出 .md 檔」備份；下次貼入或匯入檔案即可還原。</div>
@@ -1523,6 +1532,7 @@ function generateMd() {
     '## 報價方',
     `- 公司名稱: ${g('from-name').value}`,
     `- 統一編號: ${g('from-taxid').value}`,
+    `- 聯絡人: ${g('from-contact').value}`,
     `- 電子信箱: ${g('from-email').value}`,
     `- 電話: ${g('from-phone').value}`,
     `- 地址: ${g('from-addr').value}`,
@@ -1615,7 +1625,7 @@ function importMd() {
   const sectionFields = {
     '報價資訊': { '文件標題': 'qt-doctitle', '文件編號': 'qt-no', '專案名稱': 'qt-project',
                  '報價日期': 'qt-date', '有效期限': 'qt-valid', '幣別': 'qt-currency' },
-    '報價方':   { '公司名稱': 'from-name', '統一編號': 'from-taxid', '電子信箱': 'from-email',
+    '報價方':   { '公司名稱': 'from-name', '統一編號': 'from-taxid', '聯絡人': 'from-contact', '電子信箱': 'from-email',
                  '電話': 'from-phone', '地址': 'from-addr' },
     '客戶':     { '公司/姓名': 'to-name', '統一編號': 'to-taxid', '聯絡人': 'to-contact',
                  '電話': 'to-phone', '電子信箱': 'to-email', '地址': 'to-addr' },
@@ -1774,6 +1784,7 @@ const FIELD_INDEX = [
   { id: 'notes',         label: '條款與備註',       keys: '備註 條款 說明 notes terms' },
   { id: 'from-name',     label: '公司名稱',         keys: '我方 報價方 公司 名稱' },
   { id: 'from-taxid',    label: '我方統一編號',     keys: '我方 報價方 統編 統一編號 tax id' },
+  { id: 'from-contact',  label: '我方聯絡人',       keys: '我方 報價方 聯絡人 窗口 業務 contact' },
   { id: 'from-email',    label: '我方電子信箱',     keys: '我方 報價方 信箱 email mail' },
   { id: 'from-phone',    label: '我方電話',         keys: '我方 報價方 電話 手機 phone' },
   { id: 'from-addr',     label: '我方地址',         keys: '我方 報價方 地址 address' },
@@ -2431,6 +2442,7 @@ const T = {
     pvTo:          '客戶',
     pvTaxId:       '統一編號',
     pvAttn:        '聯絡人',
+    pvContact:     '聯絡人',
     pvCompanyPh:   '［公司名稱］',
     pvClientPh:    '［客戶名稱］',
     pvItems:       '報價項目',
@@ -2449,7 +2461,7 @@ const T = {
     pvTax:         (r) => `營業稅 ${r}%`,
     pvSigClient:   '客戶簽章',
     pvSigAuth:     (name) => name ? `${name} 授權簽章` : '報價方授權簽章',
-    pvSigDate:     '日期',
+    pvSigDate:     '日期<i></i>年<i></i>月<i></i>日',
     pvPayment:     '付款資訊',
     pvPayTerms:    '付款條件',
     pvBank:        '銀行',
@@ -2468,6 +2480,7 @@ const T = {
     pvTo:          'To',
     pvTaxId:       'Tax ID',
     pvAttn:        'Attn.',
+    pvContact:     'Contact',
     pvCompanyPh:   '[Company name]',
     pvClientPh:    '[Client name]',
     pvItems:       'Items',
@@ -2777,6 +2790,7 @@ function selectDate(fieldId, year, month, day) {
   const pad = n => String(n).padStart(2,'0');
   const val = `${year}-${pad(month)}-${pad(day)}`;
   const el  = document.getElementById(fieldId);
+  if (fieldId === 'qt-date') syncQtNoDate(el.value, val);
   el.value  = val;
   // update face display
   const face = document.getElementById('dp-face-' + fieldId);
@@ -2785,6 +2799,15 @@ function selectDate(fieldId, year, month, day) {
   const wrap = document.getElementById('dp-wrap-' + fieldId);
   if (wrap) wrap.classList.remove('open');
   el.dispatchEvent(new Event('input'));
+}
+
+// 標準文件編號：QT-流水號-報價日期＋字母，例如 QT-0063-20261229A
+const compactDate = date => date.replace(/-/g, '');
+const defaultQtNo = date => `QT-0063-${compactDate(date)}A`;
+
+// 改報價日期時，編號裡原本跟它相同的日期一起換；自訂的其他編號不動
+function syncQtNoDate(oldDate, newDate) {
+  if (oldDate) g('qt-no').value = g('qt-no').value.replace(compactDate(oldDate), compactDate(newDate));
 }
 
 // close on outside click
@@ -2889,6 +2912,7 @@ function collectState() {
     currency: g('qt-currency').value,
     // 報價方
     fromName:  g('from-name').value,
+    fromContact: g('from-contact').value,
     fromEmail: g('from-email').value,
     fromPhone: g('from-phone').value,
     fromAddr:  g('from-addr').value,
@@ -2974,7 +2998,7 @@ function restoreState() {
     const fieldMap = {
       doctitle:'qt-doctitle', qtno:'qt-no', project:'qt-project', qtdate:'qt-date', qtvalid:'qt-valid',
       currency:'qt-currency',
-      fromName:'from-name', fromEmail:'from-email', fromPhone:'from-phone', fromAddr:'from-addr', fromTaxId:'from-taxid',
+      fromName:'from-name', fromContact:'from-contact', fromEmail:'from-email', fromPhone:'from-phone', fromAddr:'from-addr', fromTaxId:'from-taxid',
       toName:'to-name', toContact:'to-contact', toEmail:'to-email', toAddr:'to-addr', toPhone:'to-phone', toTaxId:'to-taxid',
       taxRate:'tax-rate', taxDecimals:'tax-decimals', taxRound:'tax-round', discType:'disc-type', discVal:'disc-val',
       payTerms:'pay-terms', payCustom:'pay-terms-custom',
@@ -3013,7 +3037,7 @@ function restoreState() {
 }
 
 function clearSavedState() {
-  const msg = '⚠️ 清除後無法復原\n\n這將刪除所有填寫內容與外觀設定（語言、強調色、Logo 等）。\n\n建議先在「備份」匯出 .md 檔後再繼續。\n\n確定要清除嗎？';
+  const msg = '⚠️ 清除後無法復原\n\n這將刪除所有填寫內容與外觀設定（語言、強調色、Logo 等）。\n\n建議先在「匯入/備份」匯出 .md 檔後再繼續。\n\n確定要清除嗎？';
   if (!confirm(msg)) return;
   localStorage.removeItem(LS_KEY);
   location.reload();
@@ -3367,7 +3391,7 @@ function quotationPageOverflows(page) {
   return page.scrollHeight > page.clientHeight + 1;
 }
 
-function tryCompactQuotationPage(page, maxOverflow = 48) {
+function tryCompactQuotationPage(page, maxOverflow = 72) {
   if (page.classList.contains('qt-compact')) return false;
   const overflow = page.scrollHeight - page.clientHeight;
   if (overflow <= 1 || overflow > maxOverflow) return false;
@@ -3662,6 +3686,7 @@ function update() {
 
   const fromName = val('from-name');
   const fromTaxId = val('from-taxid');
+  const fromContact = val('from-contact');
   const fromEmail = val('from-email');
   const fromPhone = val('from-phone');
   const fromAddr = val('from-addr');
@@ -3684,7 +3709,7 @@ function update() {
   const joinParts = parts => parts.filter(Boolean).join(t.sep);
   const fromLines = [
     fromTaxId && `${t.pvTaxId} ${esc(fromTaxId)}`,
-    joinParts([esc(fromPhone), esc(fromEmail)]),
+    joinParts([fromContact && `${t.pvContact} ${esc(fromContact)}`, esc(fromPhone), esc(fromEmail)]),
     esc(fromAddr),
   ].filter(Boolean).join('<br>');
   const toLines = [
@@ -3812,12 +3837,14 @@ function update() {
     ${showSignature ? `
     <section class="qt-card qt-sign" data-edit="btn-sig-show">
       <div>
-        <div class="qt-sign-line"></div>
-        <div class="qt-sign-cap"><span>${t.pvSigClient}</span><span>${t.pvSigDate}</span></div>
+        <div class="qt-sign-cap">${t.pvSigClient}</div>
+        <div class="qt-sign-box"></div>
+        <div class="qt-sign-date">${t.pvSigDate}</div>
       </div>
       <div>
-        <div class="qt-sign-line"></div>
-        <div class="qt-sign-cap"><span>${esc(t.pvSigAuth(fromName))}</span><span>${t.pvSigDate}</span></div>
+        <div class="qt-sign-cap">${esc(t.pvSigAuth(fromName))}</div>
+        <div class="qt-sign-box"></div>
+        <div class="qt-sign-date">${t.pvSigDate}</div>
       </div>
     </section>` : ''}
 
@@ -3855,11 +3882,14 @@ const expDate = new Date(today); expDate.setDate(expDate.getDate()+30);
 const expStr = expDate.getFullYear() + '-' + pad(expDate.getMonth()+1) + '-' + pad(expDate.getDate());
 g('qt-date').value = todayStr;
 g('qt-valid').value = expStr;
+g('qt-no').value = defaultQtNo(todayStr);
 syncDateFaces();
 renderTintSwatches();
 
 // restore localStorage before first render
 const _restored = restoreState();
+// 存檔裡沒改過的舊預設編號，換成新格式
+if (g('qt-no').value === 'QT-2026-001' && !dirtyFields.has('qt-no')) g('qt-no').value = defaultQtNo(g('qt-date').value || todayStr);
 syncLogoUi();
 syncSigButtons();
 syncPayTermsCustom();
