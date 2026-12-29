@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ebeae5">
+<meta name="description" content="工作上常用的幾個小工具，打開網頁就能用，不用安裝或註冊。">
+<title>Luxmin Tools</title>
+<link rel="icon" href="https://luxmin.art/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* 柔卡：跟報價單、勞報單產生器同一套。灰米底、淺色圓角卡片，不用框線和陰影；只有一個強調色（淡綠） */
+  :root {
+    --ground: #ebeae5;
+    --card: #f7f6f2;
+    --stage: #dfded8;
+    --pop: #fbfaf8;
+    --ink: #26272b;
+    --ink-2: #63646d;
+    --tint: #dde5d6;
+    --tint-ink: #2d4433;
+    --dot: #5d7f63;
+    --font: Manrope, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    --r: 14px;
+    --margin: clamp(16px, 4vw, 48px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--ground); color: var(--ink); font-family: var(--font);
+    font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 var(--margin); }
+
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+  .home { display: block; border-radius: 4px; color: var(--ink); }
+  .home svg { display: block; height: 16px; width: 59px; fill: currentColor; }
+  .home:focus-visible { outline: 2px solid var(--dot); outline-offset: 4px; }
+  .top-meta { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+
+  .intro { padding: 28px 0 0; max-width: 640px; }
+  .intro h1 { margin: 0 0 8px; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; font-weight: 700; letter-spacing: .02em; }
+  .intro p { margin: 0; color: var(--ink-2); text-wrap: pretty; }
+
+  /* 工具卡片。手機：文字在左、縮圖在右；寬螢幕：縮圖在上，欄數跟著工具數量自動排 */
+  .tools { list-style: none; margin: 0; padding: 32px 0 64px; display: grid; gap: 14px; }
+  .tool {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 16px; align-items: center;
+    padding: 16px 16px 16px 20px; border-radius: var(--r); background: var(--card); transition: background .15s;
+  }
+  .tool:hover { background: var(--pop); }
+  .tool h2 { margin: 0 0 4px; font-size: 17px; line-height: 1.4; font-weight: 700; }
+  .tool p { margin: 0; font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
+  .tool a { color: inherit; text-decoration: none; }
+  .tool a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r); } /* 整張卡片都可以點 */
+  .tool a:focus-visible { outline: none; }
+  .tool a:focus-visible::after { outline: 2px solid var(--dot); outline-offset: 2px; }
+
+  /* 縮圖：成品的縮小版，顏色用這幾個 class */
+  .thumb { display: block; width: 92px; height: 92px; border-radius: 10px; background: var(--stage); }
+  .thumb .page { fill: var(--ground); }
+  .thumb .c { fill: var(--card); }
+  .thumb .t { fill: var(--tint); }
+  .thumb .k { fill: var(--ink); }
+  .thumb .tk { fill: var(--tint-ink); }
+  .thumb .l { fill: #cfcec7; }
+  .thumb .sign { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  @media (min-width: 720px) {
+    .tools { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .tool { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; align-items: start; padding: 12px; }
+    .tool .text { padding: 16px 10px 12px; }
+    .thumb { order: -1; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tool { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a href="/" class="home" aria-label="Luxmin Tools 首頁" aria-current="page"><svg viewBox="78.7 203.2 342.6 93.6" aria-hidden="true"><path d="M89.6,274.9L78.7,285.8L78.7,231.5L89.6,231.5L89.6,274.9ZM223.2,249.6L209.2,231.5L195.2,231.5L216.3,258.4L223.2,249.6ZM178.1,270.6C177.9,274.6 176.2,278.1 173.2,281C170,284.2 166.2,285.8 161.7,285.8C157.2,285.8 153.3,284.3 150.1,281C147,277.9 145.4,274.1 145.4,269.6L145.4,231.5L134.5,231.5L134.5,269.6C134.5,277 137.1,283.6 142.4,288.9C147.7,294.2 154.1,296.8 161.6,296.8C169,296.8 175.6,294.2 180.9,288.9C186.1,283.8 188.7,277.7 188.9,270.6L188.9,245.4L178.1,231.6C178.2,235.4 178.2,270.3 178.1,270.6ZM92.2,285.8L81.3,296.7L128.6,296.7C125.8,293.4 123.5,289.7 121.9,285.8L92.2,285.8ZM231.5,277.9L246.3,296.8L260.1,296.8L238.5,269.1L231.5,277.9ZM293.6,264.1L260.1,231.5L246.3,231.5L227.7,255.3L195.2,296.7L209.2,296.7L234.7,264.1L253.5,240L293.6,279.5L315.5,257.7L315.5,285.8L326.3,296.7L326.3,231.4L293.6,264.1ZM410.4,231.5L410.4,270.6L367,231.5L367,248L421.3,296.8L421.3,231.5L410.4,231.5ZM341.8,296.8L352.7,285.9L352.7,231.6L341.8,231.6L341.8,296.8ZM347.6,203.2C347.6,211 309.9,214.8 302.1,214.8C309.9,214.8 347.6,218.7 347.6,226.4C347.6,218.6 351.5,214.8 359.2,214.8C351.4,214.9 347.6,211 347.6,203.2Z"/></svg></a>
+    <span class="top-meta">Tools · 首頁</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Luxmin Tools</h1>
+    <p>工作上常用的幾個小工具，打開網頁就能用，不用安裝或註冊。</p>
+  </div>
+
+  <!--
+    新增工具：複製一整段 <li class="tool">…</li>，改連結、名稱和一句說明。版面會自動重排。
+    縮圖畫在 320×180 裡，手機只會露出中間的 180×180（x 從 70 到 250），重點放在這個範圍。
+  -->
+  <ul class="tools">
+
+    <li class="tool">
+      <div class="text">
+        <h2><a href="/Quotation_Generator">報價單產生器</a></h2>
+        <p>填公司、客戶和報價項目，做出中文或英文的報價單，存成 PDF。</p>
+      </div>
+      <svg class="thumb" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect class="page" x="82" y="18" width="156" height="170" rx="3"/>
+        <rect class="c" x="89" y="25" width="142" height="32" rx="4"/>
+        <rect class="k" x="96" y="38" width="38" height="6" rx="1.5"/><rect class="l" x="96" y="48" width="58" height="3" rx="1.5"/><rect class="t" x="197" y="31" width="28" height="8" rx="2"/>
+        <rect class="c" x="89" y="61" width="69" height="20" rx="4"/><rect class="l" x="96" y="69" width="34" height="3" rx="1.5"/>
+        <rect class="c" x="162" y="61" width="69" height="20" rx="4"/><rect class="l" x="169" y="69" width="28" height="3" rx="1.5"/>
+        <rect class="c" x="89" y="85" width="142" height="40" rx="4"/>
+        <rect class="l" x="96" y="94" width="52" height="3" rx="1.5"/><rect class="l" x="207" y="94" width="17" height="3" rx="1.5"/>
+        <rect class="l" x="96" y="104" width="40" height="3" rx="1.5"/><rect class="l" x="207" y="104" width="17" height="3" rx="1.5"/>
+        <rect class="l" x="96" y="114" width="46" height="3" rx="1.5"/><rect class="l" x="210" y="114" width="14" height="3" rx="1.5"/>
+        <rect class="c" x="89" y="129" width="78" height="38" rx="4"/><rect class="l" x="96" y="138" width="54" height="3" rx="1.5"/><rect class="l" x="96" y="146" width="44" height="3" rx="1.5"/>
+        <rect class="t" x="171" y="129" width="60" height="38" rx="4"/><rect class="tk" x="178" y="139" width="40" height="8" rx="2"/><rect class="tk" x="178" y="154" width="46" height="2" rx="1" opacity=".35"/>
+        <rect class="c" x="89" y="171" width="142" height="20" rx="4"/>
+      </svg>
+    </li>
+
+    <li class="tool">
+      <div class="text">
+        <h2><a href="/Labor_Receipt_Generator">勞報單產生器</a></h2>
+        <p>自動算好代扣所得稅和二代健保，傳連結給對方填資料、簽名，產出 PDF。</p>
+      </div>
+      <svg class="thumb" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect class="page" x="82" y="-8" width="156" height="176" rx="3"/>
+        <rect class="c" x="89" y="-4" width="142" height="22" rx="4"/>
+        <rect class="c" x="89" y="22" width="69" height="34" rx="4"/><rect class="l" x="96" y="31" width="40" height="3" rx="1.5"/><rect class="l" x="96" y="41" width="50" height="3" rx="1.5"/>
+        <rect class="c" x="162" y="22" width="69" height="34" rx="4"/><rect class="l" x="169" y="31" width="34" height="3" rx="1.5"/><rect class="l" x="169" y="41" width="52" height="3" rx="1.5"/>
+        <rect class="c" x="89" y="60" width="78" height="38" rx="4"/><rect class="l" x="96" y="70" width="46" height="3" rx="1.5"/><rect class="l" x="96" y="80" width="30" height="3" rx="1.5"/>
+        <rect class="t" x="171" y="60" width="60" height="38" rx="4"/><rect class="tk" x="178" y="70" width="34" height="8" rx="2"/><rect class="tk" x="178" y="85" width="46" height="2" rx="1" opacity=".35"/>
+        <rect class="c" x="89" y="102" width="142" height="59" rx="4"/>
+        <rect class="page" x="96" y="109" width="54" height="34" rx="3"/><rect class="l" x="96" y="149" width="30" height="3" rx="1.5"/>
+        <path class="sign" d="M164 134c5-11 11-20 13-17s-7 19-3 19 8-13 11-12-2 10 1 10 5-8 8-8 0 7 4 7 6-6 9-6 3 4 13 2"/><rect class="l" x="162" y="143" width="62" height="1.5"/>
+      </svg>
+    </li>
+
+    <li class="tool">
+      <div class="text">
+        <h2><a href="/Email_Signature_Generator">簽名產生器</a></h2>
+        <p>填好自己的資料，產生中英文各一份 Email 簽名，複製貼進 Gmail。</p>
+      </div>
+      <svg class="thumb" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect class="c" x="82" y="30" width="156" height="120" rx="5"/>
+        <rect class="l" x="94" y="43" width="112" height="3" rx="1.5"/><rect class="l" x="94" y="52" width="82" height="3" rx="1.5"/>
+        <rect class="k" x="94" y="76" width="26" height="26" rx="2"/>
+        <rect class="k" x="128" y="80" width="62" height="6" rx="1.5"/><rect class="l" x="128" y="93" width="78" height="3" rx="1.5"/>
+        <rect class="l" x="94" y="114" width="96" height="3" rx="1.5"/><rect class="l" x="94" y="123" width="68" height="3" rx="1.5"/><rect class="l" x="94" y="136" width="52" height="3" rx="1.5"/>
+      </svg>
+    </li>
+
+  </ul>
+</main>
+
+</body>
+</html>
